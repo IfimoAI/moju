@@ -1,0 +1,31 @@
+{
+  "pde": "poisson",
+  "residual_linf_interval": [
+    0.11043074156049443,
+    0.1104413443254636
+  ],
+  "residual_l2_upper": 0.055146223677556644,
+  "boundary_linf_interval": [
+    0.0024236439845587016,
+    0.0024236439845605334
+  ],
+  "coverage": {
+    "residual": {
+      "complete": true,
+      "disjoint": true,
+      "leaf_count": 33554432
+    },
+    "boundary": {
+      "complete": true
+    }
+  },
+  "checkpoint": "models/poisson_1d/solution.pt",
+  "checkpoint_sha256": "8e9f90701bbba22f3677955185389d34befcc9a72e7650df8ab8d242bc1d02d6",
+  "resolution": [
+    33554432
+  ],
+  "dtype": "torch.float64",
+  "roundoff_enclosed": false,
+  "seconds": 209.7550040828064,
+  "peak_gib": 0.0
+}
