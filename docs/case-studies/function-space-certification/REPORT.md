@@ -98,7 +98,7 @@ Allowances those Moju rows were judged against:
 
 ![Residual field](figures/residual_field.png)
 
-The curves are `|ρ|` for the fixed forcing. The dense lines are the recorded 65,536-point residuals, drawn at every 32nd node. The markers are the 64-point grid. The band is the `L^∞` interval of the certificate computed with the authors' released code. It is an interval for the maximum, not a pointwise envelope, so most of the field lies below it. The lower panel is the peak, at a scale where the interval width is visible.
+The curves are `|ρ|` for the fixed forcing. Panel (a) is the domain. Panel (b) is the peak, at a scale where the interval width is visible. The dense lines are the recorded 65,536-point residuals, drawn at every 32nd node. The markers are the 64-point grid. The band is the `L^∞` interval of the certificate computed with the authors' released code. It is an interval for the maximum, not a pointwise envelope, so most of the field lies below it. Axes are dimensionless. The same figure is `figures/residual_field.pdf`, `figures/residual_field.svg`, and `figures/residual_field.png` at 300 dpi.
 
 ### Rule (i)
 
