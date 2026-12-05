@@ -69,9 +69,32 @@ def usual_fields() -> tuple[list[float], list[float], list[float]]:
 
 
 def mark_interval(axis, lower: float, upper: float) -> None:
-    axis.axhspan(lower, upper, facecolor=INTERVAL, edgecolor="none", alpha=0.45, zorder=0)
+    axis.axhspan(lower, upper, facecolor=INTERVAL, edgecolor="none", alpha=0.55, zorder=0)
     axis.axhline(lower, color=INTERVAL, lw=0.9, ls=(0, (3, 1.5)), zorder=1)
     axis.axhline(upper, color=INTERVAL, lw=0.9, ls=(0, (3, 1.5)), zorder=1)
+
+
+def scatter_nodes(axis, xs, exact, moju, square: float, circle: float) -> None:
+    """Filled Moju squares, then open spectral circles on top."""
+    axis.scatter(
+        xs,
+        moju,
+        s=square,
+        marker="s",
+        color=MOJU,
+        linewidths=0,
+        zorder=4,
+    )
+    axis.scatter(
+        xs,
+        exact,
+        s=circle,
+        marker="o",
+        facecolors="none",
+        edgecolors=SPECTRAL,
+        linewidths=1.2,
+        zorder=5,
+    )
 
 
 def style_axis(axis) -> None:
@@ -122,34 +145,27 @@ def main() -> None:
         solid_capstyle="round",
         zorder=3,
     )
-    full.scatter(
-        x64,
-        exact64,
-        s=22,
-        color=SPECTRAL,
-        edgecolors="white",
-        linewidths=0.4,
-        zorder=4,
+    scatter_nodes(full, x64, exact64, moju64, square=26, circle=42)
+    endpoint = max(moju64[0], exact64[0])
+    full.annotate(
+        "endpoint\ndifference\n(issue #46)",
+        xy=(0.0, endpoint),
+        xytext=(0.03, 0.118),
+        fontsize=7.5,
+        color="0.15",
+        arrowprops={"arrowstyle": "->", "color": "0.3", "lw": 0.7},
+        ha="left",
+        va="top",
     )
-    full.scatter(
-        x64,
-        moju64,
-        s=22,
-        marker="s",
-        color=MOJU,
-        edgecolors="white",
-        linewidths=0.4,
-        zorder=4,
-    )
-    mark_interval(full, lower, upper)
     full.set_xlim(0.0, 1.0)
-    full.set_ylim(bottom=0.0)
+    full.set_ylim(0.0, 0.128)
     full.set_xlabel(r"$x$ (dimensionless)")
-    full.set_ylabel(r"$|\rho|$ (dimensionless)")
-    full.text(-0.12, 1.04, "(a)", transform=full.transAxes, fontsize=12)
+    full.set_ylabel(r"$|\rho(x)|$, Poisson residual (dimensionless)")
+    full.text(0.02, 0.96, "(a)", transform=full.transAxes, fontsize=12, va="top")
     style_axis(full)
 
-    zoom = [index for index, value in enumerate(dense_x) if 0.16 < value < 0.24]
+    x_left, x_right = 0.188, 0.208
+    zoom = [index for index, value in enumerate(dense_x) if x_left <= value <= x_right]
     start, stop = zoom[0], zoom[-1] + 1
     zx = dense_x[start:stop]
     peak.plot(zx, profile["exact_abs"][start:stop], color=SPECTRAL, lw=1.5, zorder=2)
@@ -161,32 +177,26 @@ def main() -> None:
         ls=(0, (4, 1.6)),
         zorder=3,
     )
-    in_window = [(x, ye, ym) for x, ye, ym in zip(x64, exact64, moju64) if 0.16 < x < 0.24]
-    peak.scatter(
+    in_window = [
+        (x, ye, ym) for x, ye, ym in zip(x64, exact64, moju64) if x_left <= x <= x_right
+    ]
+    scatter_nodes(
+        peak,
         [item[0] for item in in_window],
         [item[1] for item in in_window],
-        s=36,
-        color=SPECTRAL,
-        edgecolors="white",
-        linewidths=0.4,
-        zorder=4,
-    )
-    peak.scatter(
-        [item[0] for item in in_window],
         [item[2] for item in in_window],
-        s=36,
-        marker="s",
-        color=MOJU,
-        edgecolors="white",
-        linewidths=0.4,
-        zorder=4,
+        square=48,
+        circle=78,
     )
     mark_interval(peak, lower, upper)
-    peak.set_xlim(0.16, 0.24)
-    peak.set_ylim(0.1094, 0.11055)
+    node_values = [item[1] for item in in_window] + [item[2] for item in in_window]
+    peak.set_xlim(x_left, x_right)
+    # Span the nearest 64-point nodes and the interval, so the band is not
+    # flattened by the lower wings of the peak.
+    peak.set_ylim(min(node_values) - 0.00015, upper + 0.00004)
     peak.set_xlabel(r"$x$ (dimensionless)")
-    peak.set_ylabel(r"$|\rho|$ (dimensionless)")
-    peak.text(-0.12, 1.04, "(b)", transform=peak.transAxes, fontsize=12)
+    peak.set_ylabel(r"$|\rho(x)|$, Poisson residual (dimensionless)")
+    peak.text(0.02, 0.96, "(b)", transform=peak.transAxes, fontsize=12, va="top")
     style_axis(peak)
 
     handles = [
@@ -197,9 +207,10 @@ def main() -> None:
             [0],
             marker="o",
             color="none",
-            markerfacecolor=SPECTRAL,
-            markeredgecolor="white",
-            markersize=6,
+            markerfacecolor="none",
+            markeredgecolor=SPECTRAL,
+            markeredgewidth=1.2,
+            markersize=7,
             label=r"Spectral reference, $N = 64$",
         ),
         Line2D(
@@ -208,23 +219,23 @@ def main() -> None:
             marker="s",
             color="none",
             markerfacecolor=MOJU,
-            markeredgecolor="white",
+            markeredgecolor=MOJU,
             markersize=6,
             label=r"Moju, $N = 64$",
         ),
         Patch(facecolor=INTERVAL, edgecolor=INTERVAL, alpha=0.45, label=r"Certified $L^\infty$ interval"),
     ]
+    figure.subplots_adjust(left=0.17, right=0.98, top=0.97, bottom=0.13, hspace=0.34)
     figure.legend(
         handles=handles,
-        loc="lower center",
+        loc="upper center",
         ncol=3,
         frameon=False,
-        bbox_to_anchor=(0.52, 0.005),
-        columnspacing=1.2,
-        handlelength=2.6,
+        bbox_to_anchor=(0.56, 0.005),
+        columnspacing=1.15,
+        handlelength=2.4,
         borderaxespad=0.0,
     )
-    figure.subplots_adjust(left=0.14, right=0.98, top=0.96, bottom=0.20, hspace=0.42)
 
     FIGURES.mkdir(parents=True, exist_ok=True)
     stem = FIGURES / "residual_field"
