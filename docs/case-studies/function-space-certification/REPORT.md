@@ -98,7 +98,7 @@ Allowances those Moju rows were judged against:
 
 ![Residual field](figures/residual_field.png)
 
-The curves are `|ρ|` for the fixed forcing. Panel (a) is the domain. Open circles are the spectral reference at the 64-point nodes, drawn on Moju's filled squares. Panel (b) is the peak, and the band there is the `L^∞` interval of the certificate computed with the authors' released code. It is an interval for the maximum, not a pointwise envelope. The dense lines are the recorded 65,536-point residuals, drawn at every 32nd node. Axes are dimensionless. The same figure is `figures/residual_field.pdf`, `figures/residual_field.svg`, and `figures/residual_field.png` at 300 dpi.
+ρ is the Poisson residual; the curves are `|ρ(x)|` for the fixed forcing. Panel (a) is the domain. Open circles are the spectral reference at the 64-point nodes, drawn on Moju's filled squares. Panel (b) is the peak, and the band there is the `L^∞` interval of the certificate computed with the authors' released code. It is an interval for the maximum, not a pointwise envelope. In panel (a) the dense lines are the recorded 65,536-point residuals, drawn at every 32nd node; in panel (b) they are recomputed with the same method and drawn at every node in the window, used only after their maxima matched the recorded values. The note marks the two boundary nodes where Moju and the spectral reference differ (issue #46). Axes are dimensionless. The same figure is `figures/residual_field.pdf`, `figures/residual_field.svg`, and `figures/residual_field.png` at 300 dpi.
 
 ### Rule (i)
 

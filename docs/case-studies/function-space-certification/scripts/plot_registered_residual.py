@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Publication figure of the recorded Poisson residual.
 
-Dense curves are the saved 65,536-point residual, stored at every 32nd node.
-The 64-point series is recomputed with the same method and kept only if its
-maxima match the recorded results. This script does not write a new result.
+Panel (a) draws the saved 65,536-point residual, stored at every 32nd node.
+Panel (b) recomputes the 65,536-point residual with the same method and plots
+every node in the zoom window. Both recomputed series (64 and 65,536 points)
+are used only if their maxima match the recorded results. This script does not
+write a new result.
 """
 
 from __future__ import annotations
@@ -17,7 +19,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import torch
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+from matplotlib.patches import FancyArrowPatch, Patch
+from matplotlib.path import Path as MplPath
 
 from run_registered_comparison import (
     CERT_ROOT,
@@ -41,9 +44,24 @@ MOJU = "#D55E00"
 INTERVAL = "#009E73"
 
 
-def usual_fields() -> tuple[list[float], list[float], list[float]]:
-    recorded_moju = float(DATA["moju"]["usual"]["linf"])
-    recorded_exact = float(DATA["exact"]["usual"]["linf"])
+def _check(name: str, value: float, recorded: float) -> None:
+    if abs(value - recorded) > 1e-12:
+        raise SystemExit(f"{name} residual maximum {value!r} does not match the recorded {recorded!r}")
+
+
+def residual_fields(count: int, field) -> tuple[list[float], list[float], list[float]]:
+    """Recompute |residual| on `count` nodes and check maxima against the record."""
+    key = "usual" if count == 64 else "dense"
+    nodes = grid_nodes(count)
+    values = sample_output(field.enclosure, nodes)
+    exact = exact_residual(values, nodes).abs()
+    audit = MojuAudit().run(nodes, values, forcing_values(nodes))
+    _check(f"{count}-point Moju", float(audit["max_abs"]), float(DATA["moju"][key]["linf"]))
+    _check(f"{count}-point spectral", float(exact.max()), float(DATA["exact"][key]["linf"]))
+    return nodes.tolist(), exact.tolist(), audit["residual"].abs().tolist()
+
+
+def certified_field():
     model = load_fno(
         str(CERT_ROOT / "models/poisson_1d/solution.pt"),
         device=torch.device("cpu"),
@@ -57,15 +75,7 @@ def usual_fields() -> tuple[list[float], list[float], list[float]]:
         derivatives=2,
         method=Method("ibp", "gaussian"),
     )
-    nodes = grid_nodes(64)
-    values = sample_output(field.enclosure, nodes)
-    exact = exact_residual(values, nodes).abs()
-    audit = MojuAudit().run(nodes, values, forcing_values(nodes))
-    if abs(audit["max_abs"] - recorded_moju) > 1e-12:
-        raise SystemExit("64-point Moju residual does not match the recorded maximum")
-    if abs(float(exact.max()) - recorded_exact) > 1e-12:
-        raise SystemExit("64-point spectral residual does not match the recorded maximum")
-    return nodes.tolist(), exact.tolist(), audit["residual"].abs().tolist()
+    return field
 
 
 def mark_interval(axis, lower: float, upper: float) -> None:
@@ -84,6 +94,7 @@ def scatter_nodes(axis, xs, exact, moju, square: float, circle: float) -> None:
         color=MOJU,
         linewidths=0,
         zorder=4,
+        clip_on=False,
     )
     axis.scatter(
         xs,
@@ -94,6 +105,7 @@ def scatter_nodes(axis, xs, exact, moju, square: float, circle: float) -> None:
         edgecolors=SPECTRAL,
         linewidths=1.2,
         zorder=5,
+        clip_on=False,
     )
 
 
@@ -125,7 +137,9 @@ def main() -> None:
     lower, upper = (float(value) for value in DATA["certified_interval"])
     profile = DATA["profile"]
     dense_x = profile["x"]
-    x64, exact64, moju64 = usual_fields()
+    field = certified_field()
+    x64, exact64, moju64 = residual_fields(64, field)
+    xd, exactd, mojud = residual_fields(65536, field)
 
     figure, axes = plt.subplots(
         2,
@@ -146,32 +160,57 @@ def main() -> None:
         zorder=3,
     )
     scatter_nodes(full, x64, exact64, moju64, square=26, circle=42)
-    endpoint = max(moju64[0], exact64[0])
-    full.annotate(
-        "endpoint\ndifference\n(issue #46)",
-        xy=(0.0, endpoint),
-        xytext=(0.03, 0.118),
-        fontsize=7.5,
+    # Headroom above the residual so the note and its arrows stay off the curves.
+    ceiling = 0.148
+    note_xy = (0.50, 0.120)
+    for index in (0, -1):
+        target = (x64[index], max(moju64[index], exact64[index]))
+        route = MplPath(
+            [
+                (note_xy[0], ceiling),
+                (target[0], ceiling),
+                target,
+            ],
+            [MplPath.MOVETO, MplPath.LINETO, MplPath.LINETO],
+        )
+        full.add_patch(
+            FancyArrowPatch(
+                path=route,
+                arrowstyle="-|>",
+                mutation_scale=7,
+                lw=0.7,
+                color="0.3",
+                clip_on=False,
+                shrinkA=0,
+                shrinkB=4,
+                zorder=4,
+            )
+        )
+    full.text(
+        note_xy[0],
+        note_xy[1],
+        "Moju and spectral differ at the\nboundary nodes (issue #46)",
+        fontsize=8,
         color="0.15",
-        arrowprops={"arrowstyle": "->", "color": "0.3", "lw": 0.7},
-        ha="left",
-        va="top",
+        ha="center",
+        va="bottom",
+        zorder=6,
     )
-    full.set_xlim(0.0, 1.0)
-    full.set_ylim(0.0, 0.128)
+    full.set_xlim(-0.012, 1.0)
+    full.set_ylim(0.0, 0.158)
     full.set_xlabel(r"$x$ (dimensionless)")
-    full.set_ylabel(r"$|\rho(x)|$, Poisson residual (dimensionless)")
-    full.text(0.02, 0.96, "(a)", transform=full.transAxes, fontsize=12, va="top")
+    full.set_ylabel(r"$|\rho(x)|$ (dimensionless)")
+    full.text(-0.13, 1.03, "(a)", transform=full.transAxes, fontsize=12, va="bottom", ha="left")
     style_axis(full)
 
     x_left, x_right = 0.188, 0.208
-    zoom = [index for index, value in enumerate(dense_x) if x_left <= value <= x_right]
+    zoom = [index for index, value in enumerate(xd) if x_left <= value <= x_right]
     start, stop = zoom[0], zoom[-1] + 1
-    zx = dense_x[start:stop]
-    peak.plot(zx, profile["exact_abs"][start:stop], color=SPECTRAL, lw=1.5, zorder=2)
+    zx = xd[start:stop]
+    peak.plot(zx, exactd[start:stop], color=SPECTRAL, lw=1.5, zorder=2)
     peak.plot(
         zx,
-        profile["moju_abs"][start:stop],
+        mojud[start:stop],
         color=MOJU,
         lw=1.15,
         ls=(0, (4, 1.6)),
@@ -195,8 +234,8 @@ def main() -> None:
     # flattened by the lower wings of the peak.
     peak.set_ylim(min(node_values) - 0.00015, upper + 0.00004)
     peak.set_xlabel(r"$x$ (dimensionless)")
-    peak.set_ylabel(r"$|\rho(x)|$, Poisson residual (dimensionless)")
-    peak.text(0.02, 0.96, "(b)", transform=peak.transAxes, fontsize=12, va="top")
+    peak.set_ylabel(r"$|\rho(x)|$ (dimensionless)")
+    peak.text(-0.13, 1.03, "(b)", transform=peak.transAxes, fontsize=12, va="bottom", ha="left")
     style_axis(peak)
 
     handles = [
