@@ -1,0 +1,23 @@
+{
+  "stage": "reproduction_gate",
+  "official": {
+    "pass": false,
+    "checks": {
+      "linf_upper": "1.104e-01",
+      "linf_width": "1.060e-05",
+      "l2_upper": "5.515e-02"
+    },
+    "required": {
+      "linf_upper": "1.105e-01",
+      "linf_width": "1.061e-05",
+      "l2_upper": "5.515e-02"
+    }
+  },
+  "published": {
+    "linf_lower": 0.11043074156049443,
+    "linf_upper": 0.1104413443254636,
+    "linf_width": 1.0602764969169787e-05,
+    "l2_upper": 0.055146223677556644,
+    "l2_lower": null
+  }
+}
