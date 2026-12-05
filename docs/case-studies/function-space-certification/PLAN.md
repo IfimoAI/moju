@@ -1,9 +1,14 @@
 # Pre-registered plan: sampled admissibility audit and function-space certification
 
-This file is the protocol for the case study. It was written before any comparison
-was run. Rules and settings below are not to be changed after results are seen.
-If a run cannot follow a setting, the report records a deviation and the reason.
-It does not retune the rule.
+This file is the protocol for the case study. The sections through
+"Reproduction gate" were written before any comparison was run. Those rules
+are not rewritten after the fact. The reproduction gate is closed as a
+failure in the section "Reproduction gate closed". It is not a pass. The
+comparison under "Interpretation rules" was never run, because that gate
+stopped it. The comparison that will be run is "Comparison registered after
+the gate closed". That section, including its anchor and its allowances, was
+written before that comparison. A later run does not retune it. If a run
+cannot follow a setting, the report records a deviation and the reason.
 
 ## Positioning
 
@@ -308,3 +313,235 @@ path runs is not this gate and is not a result.
 Scripts that produce the numbers and the figures live next to this plan and
 are added with the report, after the runs. They do not change Moju's library
 API.
+
+## Reproduction gate closed
+
+Status: closed. Result: fail. This is not a pass, and it is not reopened.
+
+The gate above asked `format(x, ".3e")` to equal the published strings
+`1.105e-01`, `1.061e-05`, and `5.515e-02`. The run of the authors' script at
+the locked commit produced:
+
+| Quantity | Script value | `format(x, ".3e")` | Published text | Gate |
+| --- | --- | --- | --- | --- |
+| `L^∞` upper | `0.1104413443254636` | `1.104e-01` | `1.105e-01` | fail |
+| `L^∞` width | `1.0602764969169787e-05` | `1.060e-05` | `1.061e-05` | fail |
+| `L^2` upper | `0.055146223677556644` | `5.515e-02` | `5.515e-02` | match |
+
+Facts, and only these:
+
+- The quadrature matches the paper. Section 3.3 and Table 8 specify `2^{25}` cells. The script uses that grid. The run's `coverage.residual.leaf_count` is `33554432`, which is `2^{25}`.
+- The raw values agree with the published entries to within one unit in the fourth significant figure. The `L^2` upper bound matches under round-to-nearest. The `L^∞` upper bound and the `L^∞` width match the published strings only if they are rounded up.
+- Neither the paper nor the repository documents a rounding convention. The table entries are literals in the paper. The script writes full-precision JSON. No table formatter, and no rounding rule that applies to this tanh residual, was found. Quadrature does not explain the last-digit gap, because the quadrature already matches.
+
+The `L^2` width was not in the script output (`residual_l2_upper` only), so that optional check was not applied. `roundoff_enclosed` is `false`. The script does not enclose floating-point roundoff. `peak_gib` is `0.0` because the script's timer records CUDA memory only; this machine ran on CPU.
+
+## Deviation: comparison anchor
+
+Recorded before the comparison below is run.
+
+The comparison does not use the published table strings as the anchor. It uses the certificate computed with the authors' released code.
+
+Reason, up front: the published values are rounded to four significant figures (steps of `1e-4`), which is coarser than the certified interval width (`~1.06e-5`), so they cannot anchor an interval check. The certificate computed with the authors' released code comes from the authors' own code and checkpoint at the paper's quadrature, and it agrees with the published entries to the fourth significant figure.
+
+That certificate is:
+
+| Item | Value |
+| --- | --- |
+| Commit | `37e934e27391857f101d8ea3e202fd6576a08db9` |
+| Checkpoint | `models/poisson_1d/solution.pt` |
+| Checkpoint SHA-256 | `8e9f90701bbba22f3677955185389d34befcc9a72e7650df8ab8d242bc1d02d6` |
+| Quadrature | `2^{25}` (`33554432` leaves) |
+| `L^∞` upper | `0.1104413443254636` |
+| `L^∞` width, as stated for this anchor | `1.0602765e-05` |
+| `L^∞` interval used for the check | `[0.11043074156049443, 0.1104413443254636]` |
+| Exact interval length stored by the script | `1.0602764969169787e-05` |
+| `L^2` upper | `0.055146223677556644` |
+| Floating-point roundoff | not enclosed (`roundoff_enclosed: false`) |
+
+The interval check uses the script's stored endpoints. They are the ends of the certificate computed with the authors' released code. The stated width `1.0602765e-05` is the width recorded with this anchor; subtracting that decimal from the upper end differs from the stored lower end by less than `4e-14`. The check does not widen the interval to the rounded width.
+
+This object is the certificate computed with the authors' released code. It is not renamed into a published certificate. The published strings remain the table entries that failed the gate.
+
+## Comparison registered after the gate closed
+
+Written before any residual of this comparison is computed. The earlier
+interpretation rules are left as they were. They are not the rules of this
+run.
+
+The forcing is the fixed forcing of that certificate, `a0`. The field `u` is
+the continuum output of the operator that certificate covers: the midpoint of
+the value enclosure at half-width zero, from `certify()` with the same
+arguments as `scripts/poisson_1d_residual.py` (`Method("ibp", "gaussian")`,
+`moment_order=16`, `derivatives=2`, `FourierGrid((2**25,), float64)`).
+Discrete `FNO.forward` is a different operator and is not the field in this
+comparison.
+
+### Methods
+
+Moju's standard method. `ResidualEngine` with `Laws.poisson_equation`,
+`epsilon = 1`, and `law_implied_audits` left at its default. The state carries
+`x`, `phi = u`, and `source = a0`. The Laplacian is filled by Moju, not
+supplied. Call settings: `auto_path_b_derivatives` is a `PathBGridConfig`
+with `spatial_dimension=1`, `fd_order=4`, `periodic=False`,
+`diff_method="fd"`, `boundary_closure="matching"`, and `fill_law_fd=True`.
+Scoring is the default: term-balance `scale_k`, weighted norms, and the
+95th-percentile safeguard. Arrays are float64 (`jax_enable_x64` on). The
+residual Moju returns is `ρ = ∂_{xx} u + a = −r`. Norms use `|ρ|`.
+
+Deviation, recorded before the run: `fill_law_fd=True` is required. Setting
+the grid config alone does not fill a law Laplacian. That is how the auditor
+gates the fill. `periodic=False` is Moju's usual setting; periodicity is not
+inferred. The Poisson problem in the paper is Dirichlet, and the Fourier
+operator is periodic. The one-sided end stencils are part of what this
+comparison measures.
+
+Exact reference. Moju's finite difference is not the paper's derivative. The
+paper propagates interval bounds through the layers with Gaussian quadrature.
+The reference here is spectral differentiation of the same samples. On a grid
+of `N` nodes, take the real FFT of `u`, divide by `N` to get amplitudes, set
+every mode with amplitude `≤ 1e-12` to zero, and multiply the retained
+coefficients by `(2 π i k)^2`. Then `ρ = u_xx + a0`. This is the second
+derivative of that trigonometric polynomial. It is not an enclosure, and it
+is not the paper's layerwise bound.
+
+### Grids
+
+Nodes are `x_i = i/N` for `i = 0…N−1`. The right endpoint is omitted. Spacing
+is `1/N`.
+
+- Usual sample points: `N = 64`, the training grid.
+- Dense grid: `N = 65536`.
+
+The dense grid is the one used for the interval check. Its spacing was chosen
+so that a uniform-grid maximum of a function with `‖f''‖_∞ ≤ 268.27320355694707`
+misses the continuous maximum by at most `(h^2/8)` times that bound, which is
+`7.807777832406197e-09`. That is below the certified interval width. The
+curvature bound is `‖u^{(4)}‖_∞ + ‖a0''‖_∞` from the same spectral cutoff on
+4096 samples of `u` (`‖u^{(4)}‖_∞ = 149.83795074387479`) plus the exact second
+derivative of `a0` (`118.4352528130723`). It was computed to choose the grid.
+It is not a residual result.
+
+`L^∞` is `max |ρ|`. `L^2` is the rectangle rule `sqrt(mean(ρ^2))` on that
+grid. On the dense grid the retained trigonometric residual has modes far
+below `N/2`, so this rectangle rule equals the continuous `L^2` of that
+trigonometric residual.
+
+### Finite-difference allowance
+
+Stated before any comparison residual is computed. The allowance is for
+Moju's order-4 second derivative. It is not a slack added to rule (i).
+
+The interior stencil is `(-1, 16, -30, 16, -1) / (12 h^2)` on nodes
+`i = 2…N−3`. Its leading error is `−(h^4/90) u^{(6)}`, so the constant is
+`1/90`. Nodes `i = 0, 1` and `i = N−2, N−1` use a 6-point Fornberg stencil
+(`boundary_order + deriv_order = 6`, two rows at each end). The leading
+`h^4 u^{(6)}` coefficient at the endpoint, from the same Taylor count
+`Σ w_s s^6 / 720`, is `−137/180`. The next inward boundary row is `13/180`.
+The full-grid constant is `137/180`.
+
+`M6 = 250345.59700487857`. It is the maximum of the spectral sixth derivative
+of `u` sampled at 4096 nodes, with the same amplitude cutoff `1e-12` (modes
+`k = 0…27` kept). An uncutoff sixth derivative of those samples is roundoff
+amplified by `(π N)^6` and is not used. `‖u‖_∞` on those samples is
+`0.028616319497798304`.
+
+Roundoff of the stencil, float64 machine epsilon `2^{-52}`: the sum of
+absolute index-space weights is `160/3` at the endpoint and `16/3` in the
+interior. The roundoff term is that sum, times `h^{-2}`, times `2^{-52}`,
+times `‖u‖_∞`.
+
+The allowance at spacing `h` is the leading truncation plus that roundoff.
+The next Taylor term is not included.
+
+| Grid | Full-grid allowance | Interior allowance | Sampling bound on the maximum |
+| --- | --- | --- | --- |
+| 64 | `1.1357117624369001e-02` | `1.6579733770057280e-04` | `8.18704844839316e-03` |
+| 256 | `4.4363762923956203e-05` | `6.4764807076934186e-07` | `5.116905280245725e-04` |
+| 1024 | `1.7365120915841016e-07` | `2.5654013001133641e-09` | `3.198065800153578e-05` |
+| 4096 | `6.3624888230746156e-09` | `5.7843747755852541e-10` | `1.9987911250959863e-06` |
+| 65536 | `1.4555012868692725e-06` | `1.4555012780479521e-07` | `7.807777832406197e-09` |
+
+At `N = 65536` the full-grid allowance is roundoff of the endpoint stencil.
+At `N = 64` it is truncation of that stencil, and it is much wider than the
+certified interval. That is a property of the usual grid, recorded here so
+it is not mistaken for a later adjustment.
+
+### Rules
+
+(i) Interval check. On the dense grid only, the exact-reference `L^∞` must
+lie inside `[0.11043074156049443, 0.1104413443254636]`, and the
+exact-reference `L^2` must be `≤ 0.055146223677556644`. No slack is added.
+The certificate does not enclose roundoff, and this check does not add a
+roundoff allowance. If either comparison fails, stop. Treat it as a setup or
+definition mismatch, investigate that, and do not continue to rules (ii),
+(iii), (iv), or the robustness tube.
+
+(ii) Moju accuracy. Report the distance of Moju's standard `L^∞` from the
+certified interval (zero when it lies inside) and the one-sided `L^2`
+excess `max(0, L^2_Moju − L^2 upper)`, on the usual grid and on the dense
+grid. Also report the nodewise `max |ρ_Moju − ρ_exact|` on the full grid and
+on the interior nodes. The derivative allowance is met when the full-grid
+nodewise maximum is `≤` the full-grid allowance and the interior nodewise
+maximum is `≤` the interior allowance, at that grid's spacing. The distance
+from the certified interval is within what the allowance can explain when it
+is `≤` the full-grid allowance plus the sampling bound on the maximum. The
+sampling bound is not derivative error. A miss that the allowance does not
+explain is reported as unfavourable to the finite-difference audit. It does
+not, by itself, stop the study.
+
+(iii) Coverage. Using Moju's standard residual, report
+`max|ρ|` on the usual grid divided by `max|ρ|` on the dense grid, the
+location of the dense-grid maximum, and the distance from that location to
+the nearest usual node. Also report the same location for the exact
+reference, so a stencil can be seen moving the worst point.
+
+(iv) Resolution consistency. The same continuum output is audited with
+Moju's standard method at `N ∈ {64, 256, 1024, 4096}`. The verdict is stable
+when `overall_admissibility_level` is the same string at all four
+resolutions. A different string is an unstable verdict. It is a result. It
+does not stop the study.
+
+### Robustness tube
+
+Run only after rule (i) passes. Any failure of rule (i) skips this part.
+
+The checkpoint is `models/poisson_1d/robustness.pt`, SHA-256
+`b581d53f6a798f892922a33963f565bcb262de53f4118536b0ae8378e79fe654` (ReLU).
+The tube is the robustness input set of radius `1e-3` with the derivative
+limits in Appendix H.4, equations (68)–(70). The output bounds are the
+function-space IBP certificate from the authors' `certify()` on that
+checkpoint: `WitnessSearch(length=1, eps=0.001, full_resolution=2^{20},
+grid_resolution=64)`, `InputSet` with those limits, `Method("ibp",
+"gaussian")`, `chunk_size=64`.
+
+Deviation, recorded before the run: function-space CROWN is not computed.
+Table 1 times that CROWN certificate at 1833.87 s and 18.699 GiB on an
+NVIDIA B300. This study has no NVIDIA GPU and does not spend on a cloud
+machine. IBP is the output enclosure the authors' robustness script computes
+first. It is a valid bound and a looser one. The script does not enclose
+floating-point roundoff; the same is expected of this IBP call, and the
+report says what the run records.
+
+Samples, fixed before the run:
+
+- `N = 322` inputs inside the Fourier witness family: the 66 extremes
+  `±e_b`, plus 256 draws from the authors' `sample_ball`, generator seed `0`.
+- Adversarial search budget: 2 starts and 20 projected steps, step size
+  `0.05`. One start is the centre `c = 0`. The other is the `sample_ball`
+  draw with the largest output-bound violation on the check nodes, or, if
+  every draw is inside, the draw closest to a bound. The objective is the
+  maximum of `u − upper` and `lower − u` on the 64 training nodes. After
+  each step, `c` is projected onto `∑|c_b| ≤ 1`. The search may use the
+  discrete FNO only to propose coefficients. A coefficient is then accepted
+  or rejected by the continuum output, not by the discrete forward.
+
+Every checked continuum output must lie in the IBP cell bounds of the cells
+that contain the check nodes. The check nodes are the 64 training nodes and
+the 1024 nodes `i/1024`. A violation at any checked node, on any of the 322
+samples or on any accepted adversarial state, stops the study. Nodes that
+were not checked are not claimed.
+
+Moju's tier on the tube uses the standard method at `N = 64` on the continuum
+output of each of the 322 samples and of the two final adversarial states.
+The tier is stable across the tube when those 324 strings are identical.
