@@ -1,5 +1,9 @@
 # Report: sampled audit and function-space certification
 
+Moju's dense-grid `L^∞` residual lies inside the ~`1.06e-5`-wide interval of the certificate computed with the authors' released code. On Moju's usual 64-point grid it recovers 0.996 of the dense-grid maximum and sits `4.35e-4` below the interval, comparable to exact (spectral) derivatives on the same grid (`4.57e-4`), so that gap is sampling, not differentiation. The tier is stable across resolutions and across the IBP robustness tube. The pre-set pointwise derivative allowance was missed (boundary `3.26e-6` vs `1.46e-6`; interior `1.13e-6` vs `1.46e-7`) and stands as a recorded miss.
+
+Limits. The comparison is one 1D Poisson model. The reproduction gate is closed as a failure, for the reasons recorded below. The robustness tube used IBP bounds only; CROWN was not run. Point values in the tube used quadrature `2^{16}`.
+
 The reproduction gate is closed. The result is a failure. It is not a pass.
 
 The quadrature matches the paper: `2^{25}` cells, and the run's leaf count is
@@ -91,6 +95,10 @@ Allowances those Moju rows were judged against:
 | --- | --- | --- | --- |
 | 64 | 1.14×10^{-2} | 1.66×10^{-4} | 8.19×10^{-3} |
 | 65536 | 1.46×10^{-6} | 1.46×10^{-7} | 7.81×10^{-9} |
+
+![Residual field](figures/residual_field.png)
+
+The curves are `|ρ|` for the fixed forcing. The dense lines are the recorded 65,536-point residuals, drawn at every 32nd node. The markers are the 64-point grid. The band is the `L^∞` interval of the certificate computed with the authors' released code. It is an interval for the maximum, not a pointwise envelope, so most of the field lies below it. The lower panel is the peak, at a scale where the interval width is visible.
 
 ### Rule (i)
 
