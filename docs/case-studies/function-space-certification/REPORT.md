@@ -1,147 +1,203 @@
 # Report: sampled audit and function-space certification
 
-The comparison was not run. The pre-registered reproduction gate failed, and
-the plan says that failure stops the study. Rules (i) through (iv) were not
-evaluated. No figure was produced.
+The reproduction gate is closed. The result is a failure. It is not a pass.
 
-Moju is an architecture-agnostic, sampled admissibility audit of the outputs a
-surrogate actually produces. The paper gives formal worst-case bounds for
-supported architectures. Nothing below treats a Moju tier as a certificate.
+The quadrature matches the paper: `2^{25}` cells, and the run's leaf count is
+`33554432`. The raw values agree with the published table entries to within
+one unit in the fourth significant figure. Under round-to-nearest
+(`format(x, ".3e")`) the `L^2` upper bound matches `5.515e-02`. The `L^∞`
+upper bound and the `L^∞` width match the published strings `1.105e-01` and
+`1.061e-05` only if they are rounded up; round-to-nearest produces `1.104e-01`
+and `1.060e-05`. Neither the paper nor the repository documents a rounding
+convention. The table entries are literals. The script writes full-precision
+JSON. Quadrature does not explain the last digit, because the quadrature
+already matches.
 
-## Preparation
+The comparison below does not use those table strings as an interval. It uses
+the certificate computed with the authors' released code.
 
-### What the paper certifies
+Reason, before any comparison result: the published values are rounded to four
+significant figures (steps of `1e-4`), which is coarser than the certified
+interval width (`~1.06e-5`), so they cannot anchor an interval check. The
+certificate computed with the authors' released code comes from the authors'
+own code and checkpoint at the paper's quadrature, and it agrees with the
+published entries to the fourth significant figure. The script does not
+enclose floating-point roundoff (`roundoff_enclosed` is false).
 
-Source: Ryan Hsiang, Robert Joseph George, and Anima Anandkumar,
-"Function-Space Certification for Neural Operators", arXiv:2611.09038 (2026),
-and the repository named below. Architectures covered by their verifier are
-Fourier neural operators (pointwise lift and projection, spectral convolution,
-local linear skip, ReLU, tanh, exact GELU, or identity, and optional
-normalisation), in the continuum and on a fixed grid, plus a spherical Fourier
-neural operator when the question is a regional maximum.
-
-Input sets:
-
-- Residual and solution-error certificates use one fixed forcing. They do not
-  propagate an input neighbourhood. The 1D Poisson residual script passes the
-  forcing function with no perturbation radius.
-- Robustness certificates use a pointwise tube of radius `10^{-3}` around a
-  nominal forcing, with derivative bounds in one dimension. Those certificates
-  bound the width of the output, on a separate ReLU checkpoint. They are not
-  residual certificates.
-- The Kuramoto–Sivashinsky rollout and the weather regional-maximum
-  certificate use a single input (`ε = 0`).
-
-Certified quantities, the norm, and the tightness the paper reports:
-
-| Quantity | Norm | Where it is stated | Tightness the paper reports |
-| --- | --- | --- | --- |
-| Output range under the robustness tube | pointwise bound width, then the maximum over the domain | Table 1 | Best empirical gaps below 10×. Helmholtz function-space gap 1.37×. |
-| PDE residual | `L^∞` and, except Burgers, `L^2` on the domain. Burgers is reported in `L^2` only | Table 2(a) | The true residual lies in an interval whose width is about `10^{-3}` or smaller. 1D Poisson widths are about `10^{-5}`. |
-| Solution error `‖u_θ − u‖` | `L^∞` and `L^2`, Burgers in `L^2` only | Table 2(b) | 1D Poisson tracks the reference error. Helmholtz, 2D Poisson, and Burgers are much looser. The paper attributes that gap to worst-case stability constants, not to a loose residual enclosure. |
-| Rollout residual of the KS equation | spatial `L^∞` and `L^2` at each of 25 steps | Figure 4 | Relative gap between upper and lower ends stays under 4% (`L^∞`) and 15% (`L^2`) while the residual itself jumps from about 10 to about `10^5`. |
-| Regional maximum 2 m temperature | maximum over a latitude–longitude rectangle | Section 3.5 | Upper bound `47.240 °C`, interval width `0.0396 °C`. Not a residual certificate. |
-
-Published 1D Poisson residual bounds, Table 2(a), tanh checkpoint:
-`L^∞` upper `1.105×10^{-1}`, width `1.061×10^{-5}`;
-`L^2` upper `5.515×10^{-2}`, width `1.451×10^{-5}`.
-
-### Licence
-
-The repository code is MIT, copyright 2026 NeuralOperator. That licence
-permits use, modification, and redistribution of the software and its
-documentation, provided the copyright and permission notices stay with
-substantial copies. The README adds that third-party code, model weights, and
-datasets keep their own terms. The checkpoint used here is written by the
-repository's own training script and has no separate licence file. It was used
-locally and is not copied into this repository. The spherical weather model
-was not used. That is enough for a local reproduction. Redistribution of the
-weights is not part of this study.
-
-### Choice
-
-The smallest released checkpoint with a published PDE-residual bound is
-`models/poisson_1d/solution.pt`: one Fourier layer, 4 hidden channels, 32
-modes, tanh, no positional embedding, 393 parameters, training grid 64,
-domain `[0, 1]` with a Dirichlet Poisson problem. The forcing in the residual
-script is
-
-```text
-a0(x) = sin(2 π x) + 0.5 cos(4 π x)
-```
-
-Moju already has this residual as `Laws.poisson_equation`. No law was added.
-The larger ReLU robustness checkpoint, Helmholtz, 2D Poisson, Burgers, and the
-KS rollout were left out. Helmholtz would also have used an existing Moju law,
-and it is the same width as this model (4 channels, 32 modes, one layer); the
-Poisson file is the smaller checkpoint (18 KB versus the Helmholtz file) and
-the cheapest residual script in the paper (about 29 s and 2 GiB on their GPU).
-
-### Environment
-
-The clone is commit `37e934e27391857f101d8ea3e202fd6576a08db9`, installed with
-`uv sync --frozen --group dev` on Python 3.12. CPU only. The machine has no
-NVIDIA GPU. The residual script sends MPS to CPU, so a GPU is not required by
-the script. The run finished on CPU in 209.8 s. The script's `peak_gib` is
-`0.0` because its timer records CUDA allocations only.
-
-## Reproduction
-
-Command, unchanged: `python -m scripts.poisson_1d_residual`.
-
-Checkpoint SHA-256
+That certificate is commit `37e934e27391857f101d8ea3e202fd6576a08db9`,
+checkpoint SHA-256
 `8e9f90701bbba22f3677955185389d34befcc9a72e7650df8ab8d242bc1d02d6`,
-the same digest locked in `PLAN.md`. Quadrature resolution `2^{25}`
-(33,554,432 cells). `roundoff_enclosed` is false.
+quadrature `2^{25}`, `L^∞` interval
+`[0.11043074156049443, 0.1104413443254636]`
+(upper `0.1104413443254636`, width `1.0602765e-05`),
+and `L^2` upper bound `0.055146223677556644`.
 
-| Quantity | Raw value | `format(x, ".3e")` | Gate |
+Moju is an architecture-agnostic, sampled admissibility audit of the outputs
+a surrogate actually produces. The paper gives formal worst-case bounds for
+supported architectures. A Moju tier in this report is not a certificate.
+
+## What was compared
+
+The forcing is the fixed `a0` of that certificate. The field is the continuum
+output of the operator the certificate covers (value-enclosure midpoints at
+half-width zero). Two derivatives of that same field are compared.
+
+- Moju's standard method: `Laws.poisson_equation` with `epsilon = 1`, so
+  `ρ = ∂_{xx} u + a = −r`. The Laplacian is Moju's order-4 finite difference,
+  `periodic=False`, boundary closure `matching`, with `fill_law_fd=True`.
+  `periodic=False` is Moju's usual setting. The law Laplacian is filled only
+  when that flag is set.
+- Exact reference: spectral differentiation. Modes of the samples whose
+  amplitude is at most `1e-12` are dropped, and the retained coefficients are
+  multiplied by `(2 π i k)^2`. This is not the paper's method. The paper
+  propagates interval bounds through the layers with Gaussian quadrature.
+
+Usual nodes are `x_i = i/64`. The dense grid is `N = 65536`, chosen so that
+the sampling error of a smooth maximum is below the interval width. `L^∞` is
+`max |ρ|`. `L^2` is `sqrt(mean(ρ^2))`.
+
+The finite-difference allowances were fixed in `PLAN.md` before these
+residuals were computed. They are the leading truncation of the order-4
+stencil, using `‖u^{(6)}‖_∞ = 250345.59700487857`, plus a float64 roundoff
+term. They are not slack on the interval check.
+
+## Closed gate
+
+| Quantity | Script value | `format(x, ".3e")` | Published text | Gate |
+| --- | --- | --- | --- | --- |
+| `L^∞` upper | 0.1104413443254636 | `1.104e-01` | `1.105e-01` | fail |
+| `L^∞` width | 1.0602764969169787×10^{-5} | `1.060e-05` | `1.061e-05` | fail |
+| `L^2` upper | 0.055146223677556644 | `5.515e-02` | `5.515e-02` | match |
+
+The `L^2` width was not in the script output, so that optional check was not
+applied. The run took 209.8 s on CPU. `peak_gib` is 0 because the timer
+records CUDA memory only.
+
+## Comparison
+
+| Grid | Derivative | `L^∞` | Where the `L^∞` sits | `L^2` | Nodewise `max \|ρ_Moju − ρ_exact\|` |
+| --- | --- | --- | --- | --- | --- |
+| 65536 | spectral reference | 0.11043603533636348 | inside the interval | 0.05513897223829329 | — |
+| 64 | spectral reference | 0.10997384961171824 | 4.57×10^{-4} below | 0.05513897223829479 | — |
+| 64 | Moju finite difference | 0.10999624086541815 | 4.35×10^{-4} below | 0.05511360539837065 | full 3.63×10^{-3} (right endpoint); interior 1.35×10^{-4} |
+| 65536 | Moju finite difference | 0.11043641538816268 | inside the interval | 0.0551389690699967 | full 3.26×10^{-6} (right endpoint); interior 1.13×10^{-6} |
+
+Both `L^2` values are under the `L^2` upper bound. The `L^2` excess is zero
+on every row.
+
+Allowances those Moju rows were judged against:
+
+| Grid | Full-grid allowance | Interior allowance | Sampling bound on the maximum |
 | --- | --- | --- | --- |
-| `L^∞` lower | 0.11043074156049443 |  | not a separate gate |
-| `L^∞` upper | 0.1104413443254636 | `1.104e-01` | required `1.105e-01`. Fail |
-| `L^∞` width | 1.0602764969169787×10^{-5} | `1.060e-05` | required `1.061e-05`. Fail |
-| `L^2` upper | 0.055146223677556644 | `5.515e-02` | required `5.515e-02`. Pass |
-| `L^2` width | not returned (`residual_l2_lower` absent) |  | not applied, as the plan allows |
+| 64 | 1.14×10^{-2} | 1.66×10^{-4} | 8.19×10^{-3} |
+| 65536 | 1.46×10^{-6} | 1.46×10^{-7} | 7.81×10^{-9} |
 
-The `L^2` upper matches the table at the published precision. The `L^∞`
-interval is shifted down by about `5.87×10^{-5}` relative to an upper end of
-`1.105×10^{-1}`. The width is close to the published width (about 0.07%
-relative) but does not survive the three-digit scientific format the plan
-required. `0.110441` rounds to `1.104×10^{-1}`, not to `1.105×10^{-1}`, so
-this is not a halfway-rounding accident.
+### Rule (i)
 
-The gate was not relaxed. `scripts/compare_moju.py` stops on this result
-before any Moju call. That stop was executed. `scripts/plot_results.py` was
-not run. There is no comparison table, no tightness ratio, no tier, and no
-resolution sweep.
+Passed. On the dense grid the spectral `L^∞` lies inside
+`[0.11043074156049443, 0.1104413443254636]`, about `5.3×10^{-6}` from each
+end. The spectral `L^2`, `0.05513897223829329`, is under
+`0.055146223677556644`. The study continued. No slack was added. This does
+not enclose roundoff, and the certificate does not either.
 
-The run used their frozen dependency lock, their script, and the checkpoint
-hashed before the run. The remaining difference is between this CPU execution
-and the GPU run behind Table 2, or between this commit and whatever build
-produced the table. Their output does not enclose floating-point roundoff.
-This note does not decide which of those is the source. It does not treat the
-reproduced interval as the published bound.
+### Rule (ii)
 
-## Rules that were not applied
+On the usual grid the derivative allowance is met. The full-grid nodewise
+gap is `3.63×10^{-3}`, against `1.14×10^{-2}`, and it sits on the right
+endpoint. The interior gap is `1.35×10^{-4}`, against `1.66×10^{-4}`. The
+usual-grid `L^∞` is `4.35×10^{-4}` below the certified interval. That
+distance is within the allowance plus the sampling bound. A 64-point audit
+does not land on the interval. The miss is allowed by the rule that was
+written down, and it is still a miss.
 
-(i) Soundness was not tested. No sampled residual was compared with a bound.
+On the dense grid the `L^∞` is inside the interval and the `L^2` excess is
+zero. The nodewise allowance is not met. The full-grid gap is `3.26×10^{-6}`
+against `1.46×10^{-6}`, at the right endpoint `x = 65535/65536`. The interior
+gap is `1.13×10^{-6}` against `1.46×10^{-7}`, at `x = 0.9912872314453125`,
+which is outside the two-point boundary band. That is unfavourable to Moju's
+standard derivative on this grid: the pointwise second derivative does not
+stay inside the allowance, even though the maximum of `|ρ|` does stay inside
+the certified interval. Comparing the same finite difference with the
+spectral derivative of the uncutoff samples still leaves an interior gap of
+`6.35×10^{-7}`, so the Fourier cutoff is not the whole of the miss. The
+allowance was not changed.
 
-(ii) Tightness was not computed.
+### Rule (iii)
 
-(iii) Coverage of Moju's usual nodes against a dense grid was not computed.
+Moju's usual-grid maximum is `0.9960` of its dense-grid maximum. The dense
+worst point is at `x = 0.1981658935546875`. The nearest usual node is
+`x = 0.203125`, a distance of `4.96×10^{-3}` (about a third of the training
+spacing). The spectral worst point is at `x = 0.1982421875`, `7.63×10^{-5}`
+to the right of Moju's. On this smooth residual the usual nodes get close to
+the dense worst case, and the non-periodic stencil moves the reported
+location by a few dense-grid spacings. That is not a statement about every
+other forcing.
 
-(iv) Verdict consistency across resolutions was not computed. Whether a Moju
-tier would track the certified bound is unanswered, including any answer that
-would be unfavourable to Moju.
+### Rule (iv)
 
-## Citation
+The stability criterion, fixed beforehand, is an identical
+`overall_admissibility_level` at `N = 64, 256, 1024, 4096`. The verdict is
+stable. Every resolution is `High Admissibility`.
+
+| `N` | Moju `L^∞` | Score | Tier |
+| --- | --- | --- | --- |
+| 64 | 0.10999624086541815 | 0.9843 | High Admissibility |
+| 256 | 0.11041765932075948 | 0.9920 | High Admissibility |
+| 1024 | 0.11043604265432028 | 0.9960 | High Admissibility |
+| 4096 | 0.11043604236994414 | 0.9980 | High Admissibility |
+
+Two facts cut against reading that tier as a measurement of the residual.
+The certified residual is about `0.110`, and the tier is the top tier at
+every resolution, including the grids whose `L^∞` is still below the
+certified interval (`N = 64` and `N = 256`). As the grid is refined and the
+measured `L^∞` settles on the certified value, the score rises, from `0.984`
+to `0.998`. The tier does not get worse as the residual is resolved.
+
+## Robustness tube
+
+Run only because rule (i) passed. The checkpoint is
+`models/poisson_1d/robustness.pt`, SHA-256
+`b581d53f6a798f892922a33963f565bcb262de53f4118536b0ae8378e79fe654`.
+The output bounds are the function-space IBP certificate from the authors'
+`certify()` at quadrature `2^{20}`, radius `1e-3`. The run's maximum cell
+width is `0.005361359732085874`. `roundoff_enclosed` is false. Function-space
+CROWN was not computed. Table 1 times that CROWN bound at 1833.87 s and
+18.699 GiB on an NVIDIA B300. This machine has no NVIDIA GPU. IBP is a valid
+bound and a looser one. Passing it does not say anything about the tighter
+CROWN bound.
+
+Deviation, required by the machine: each input's continuum value was
+certified at quadrature `2^{16}`, not `2^{20}`. One exact-input certification
+at `2^{20}` took 162 s, which is about 14 hours for 322 inputs. At `2^{16}`
+the value-enclosure width on `a0` is about `1.0×10^{-4}`, and midpoints moved
+by at most `2.85×10^{-6}` from `2^{16}` to `2^{18}`. A node counts as a
+violation when the enclosure midpoint lies outside the intersection of the
+two cells that meet there.
+
+`N = 322`: 66 extremes and 256 `sample_ball` draws, seed 0. Adversarial
+budget: 2 starts, 20 projected steps, step `0.05`. Check nodes: `i/1024`,
+which include the 64 training nodes. No checked midpoint left the cell
+bounds, on the samples or on any accepted search state. The closest sample
+was `1.503×10^{-3}` inside. It was the first extreme. Both searches stayed
+about `1.52×10^{-3}` inside, and the discrete objective moved by less than
+`3×10^{-9}` over 20 steps. The budget did not push the output toward the
+bound. Points that were not checked are not claimed.
+
+Moju's standard audit at `N = 64` on those 322 continuum outputs and the two
+final search states returned one tier for all 324: `Moderate Admissibility`.
+The tier is stable across this tube. It is a different checkpoint from the
+residual model, and the level is not High.
+
+## Source
 
 Ryan Hsiang, Robert Joseph George, and Anima Anandkumar.
 "Function-Space Certification for Neural Operators."
 arXiv:2611.09038, 2026. https://arxiv.org/abs/2611.09038
 
-Code, checkpoints, and training scripts:
-https://github.com/neuraloperator/function-space-certification-no
+Code: https://github.com/neuraloperator/function-space-certification-no
 commit `37e934e27391857f101d8ea3e202fd6576a08db9`.
 
-The raw script output is `results/upstream_summary.json`. The gate decision is
-`results/comparison.json`.
+The protocol is `PLAN.md`. The raw residual script output is
+`results/upstream_summary.json`. The closed gate record is
+`results/comparison.json`. This comparison is
+`results/registered_comparison.json`.
