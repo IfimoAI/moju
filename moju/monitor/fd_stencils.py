@@ -66,7 +66,7 @@ def diff1_uniform(
 
     Interior: central stencil of order 2/4/6. Boundaries default to Fornberg
     one-sided of matching width (``boundary_closure=\"matching\"``). Opt-in
-    closures: ``order_reduced``, ``sbp``, ``bc_aware`` — see
+    closures: ``order_reduced``, ``order_elevated``, ``sbp``, ``bc_aware`` — see
     :mod:`moju.monitor.boundary_closures`.
 
     ``periodic=True`` uses wrap-around central stencils on every row (overrides
@@ -117,9 +117,10 @@ def diff2_uniform(
     Second derivative along ``axis`` on a uniform grid with spacing ``h``.
 
     Uses **dedicated** second-derivative stencils on the interior for
-    ``boundary_closure=\"matching\"`` / ``order_reduced``. ``sbp`` uses reduced-order
-    Fornberg ends. ``bc_aware`` uses high-order ghosts when Dirichlet values are supplied.
-    ``periodic=True`` uses wrap-around central stencils (overrides boundary closures).
+    ``boundary_closure=\"matching\"`` / ``order_reduced`` / ``order_elevated``.
+    ``sbp`` uses reduced-order Fornberg ends. ``bc_aware`` uses high-order ghosts
+    when Dirichlet values are supplied. ``periodic=True`` uses wrap-around
+    central stencils (overrides boundary closures).
     """
     order = validate_fd_order(order)
     a = jnp.asarray(values)

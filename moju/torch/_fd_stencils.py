@@ -12,7 +12,6 @@ from moju.monitor.fd_stencils import (
     VALID_FD_ORDERS,
     _normalize_periodic_flags,
     effective_fd_order,
-    fornberg_weights,
     validate_fd_order,
 )
 
@@ -29,64 +28,27 @@ __all__ = [
 
 
 def _diff_matrix_uniform(
-    n: int, h: float, *, order: int, deriv: int, periodic: bool = False
+    n: int,
+    h: float,
+    *,
+    order: int,
+    deriv: int,
+    periodic: bool = False,
+    boundary_closure: str = "matching",
 ) -> torch.Tensor:
+    """Build via the JAX/NumPy closure path so Torch matches Path B defaults."""
+    from moju.monitor.boundary_closures import build_diff_matrix_1d_uniform
+
     order = validate_fd_order(order)
-    if periodic:
-        from moju.monitor.boundary_closures import _periodic_central_matrix
-
-        D = np.asarray(
-            _periodic_central_matrix(n, float(h), deriv_order=deriv, order=order),
-            dtype=np.float64,
-        )
-        return torch.as_tensor(D, dtype=torch.float64)
-
-    # Interior half-width from centred stencil; boundary Fornberg width =
-    # order + deriv so formal order of the m-th derivative matches ``order``.
-    int_half = (order + 1) // 2
-    b_width = int(order + deriv)
-    D = np.zeros((n, n), dtype=np.float64)
-    if deriv == 1:
-        if order == 2:
-            for i in range(1, n - 1):
-                D[i, i - 1] = -0.5 / h
-                D[i, i + 1] = 0.5 / h
-        elif order == 4:
-            c = np.array([1.0, -8.0, 0.0, 8.0, -1.0]) / (12.0 * h)
-            for i in range(2, n - 2):
-                D[i, i - 2 : i + 3] = c
-        else:
-            c = np.array([-1.0, 9.0, -45.0, 0.0, 45.0, -9.0, 1.0]) / (60.0 * h)
-            for i in range(3, n - 3):
-                D[i, i - 3 : i + 4] = c
-    else:
-        if order == 2:
-            for i in range(1, n - 1):
-                D[i, i - 1] = 1.0 / (h * h)
-                D[i, i] = -2.0 / (h * h)
-                D[i, i + 1] = 1.0 / (h * h)
-        elif order == 4:
-            c = np.array([-1.0, 16.0, -30.0, 16.0, -1.0]) / (12.0 * h * h)
-            for i in range(2, n - 2):
-                D[i, i - 2 : i + 3] = c
-        else:
-            c = np.array([2.0, -27.0, 270.0, -490.0, 270.0, -27.0, 2.0]) / (180.0 * h * h)
-            for i in range(3, n - 3):
-                D[i, i - 3 : i + 4] = c
-    for i in range(int_half):
-        idx = np.arange(0, b_width)
-        D[i, idx] = fornberg_weights(float(i), idx.astype(float), deriv)[deriv, :] / (
-            h**deriv
-        )
-    for i in range(n - int_half, n):
-        idx = np.arange(n - b_width, n)
-        D[i, idx] = (
-            fornberg_weights(
-                float(i - (n - b_width)), (idx - (n - b_width)).astype(float), deriv
-            )[deriv, :]
-            / (h**deriv)
-        )
-    return torch.as_tensor(D, dtype=torch.float64)
+    D, _ = build_diff_matrix_1d_uniform(
+        n,
+        float(h),
+        deriv_order=deriv,
+        order=order,
+        boundary_closure=boundary_closure,
+        periodic=periodic,
+    )
+    return torch.as_tensor(np.asarray(D), dtype=torch.float64)
 
 
 def _apply_D(values: torch.Tensor, D: torch.Tensor, axis: int) -> torch.Tensor:
@@ -104,11 +66,17 @@ def diff1_uniform_torch(
     order: int = 4,
     axis: int = -1,
     periodic: bool = False,
+    boundary_closure: str = "matching",
 ) -> torch.Tensor:
     a = torch.as_tensor(values)
     n = int(torch.moveaxis(a, axis, -1).shape[-1])
     D = _diff_matrix_uniform(
-        n, float(h), order=order, deriv=1, periodic=periodic
+        n,
+        float(h),
+        order=order,
+        deriv=1,
+        periodic=periodic,
+        boundary_closure=boundary_closure,
     ).to(device=a.device)
     return _apply_D(a, D, axis)
 
@@ -120,11 +88,17 @@ def diff2_uniform_torch(
     order: int = 4,
     axis: int = -1,
     periodic: bool = False,
+    boundary_closure: str = "matching",
 ) -> torch.Tensor:
     a = torch.as_tensor(values)
     n = int(torch.moveaxis(a, axis, -1).shape[-1])
     D = _diff_matrix_uniform(
-        n, float(h), order=order, deriv=2, periodic=periodic
+        n,
+        float(h),
+        order=order,
+        deriv=2,
+        periodic=periodic,
+        boundary_closure=boundary_closure,
     ).to(device=a.device)
     return _apply_D(a, D, axis)
 

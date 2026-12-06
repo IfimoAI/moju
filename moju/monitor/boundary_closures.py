@@ -1,11 +1,14 @@
 """
-Opt-in Path B boundary closures (Moju 2.0 Phase A4).
+Opt-in Path B boundary closures (Moju 2.0 Phase A4; elevated mode in 2.5).
 
 Modes (``boundary_closure`` on :class:`~moju.monitor.path_b_derivatives.PathBGridConfig`
 or stencil kwargs):
 
 - ``\"matching\"`` (default): Fornberg one-sided of the same formal order as the interior.
 - ``\"order_reduced\"``: boundary rows use Fornberg at one order lower (4→2, 6→4; 2 stays 2).
+- ``\"order_elevated\"`` (Moju 2.5, opt-in): boundary rows use Fornberg at one formal
+  order higher than the interior (``2→4``, ``4→6``, ``6→8``). Interior central
+  stencils stay at ``fd_order``. Does not change the default.
 - ``\"sbp\"``: diagonal-norm summation-by-parts boundary blocks (orders 4 and 6);
   second derivatives use the SBP first-derivative operator composed once (D₁ᴴ D₁).
 - ``\"bc_aware\"``: ghost-point centred closures using **explicit** Dirichlet values
@@ -13,7 +16,7 @@ or stencil kwargs):
   ``use_field_boundary_values=True`` to take the field's own boundary samples as
   known Dirichlet data for that differentiation.
 
-These modes are opt-in for Phase A4; default Path B behaviour remains ``matching``.
+Default Path B behaviour remains ``matching``.
 """
 
 from __future__ import annotations
@@ -22,13 +25,18 @@ from typing import Any, Literal, Optional, Sequence, Tuple, Union
 
 import jax.numpy as jnp
 
-BoundaryClosure = Literal["matching", "order_reduced", "sbp", "bc_aware"]
+BoundaryClosure = Literal[
+    "matching", "order_reduced", "order_elevated", "sbp", "bc_aware"
+]
 VALID_BOUNDARY_CLOSURES: Tuple[str, ...] = (
     "matching",
     "order_reduced",
+    "order_elevated",
     "sbp",
     "bc_aware",
 )
+# Boundary-only Fornberg orders (interior ``fd_order`` stays in {2,4,6}).
+VALID_BOUNDARY_FD_ORDERS: Tuple[int, ...] = (2, 4, 6, 8)
 
 
 def validate_boundary_closure(mode: Any) -> str:
@@ -42,6 +50,16 @@ def validate_boundary_closure(mode: Any) -> str:
     return m
 
 
+def validate_boundary_fd_order(order: int) -> int:
+    """Validate a Fornberg boundary-band order (may be 8 when elevating from 6)."""
+    o = int(order)
+    if o not in VALID_BOUNDARY_FD_ORDERS:
+        raise ValueError(
+            f"boundary fd order must be one of {VALID_BOUNDARY_FD_ORDERS}, got {order}"
+        )
+    return o
+
+
 def reduced_boundary_order(interior_order: int) -> int:
     """One formal order step down for boundary rows (clamped to {2,4,6})."""
     from moju.monitor.fd_stencils import validate_fd_order
@@ -52,6 +70,18 @@ def reduced_boundary_order(interior_order: int) -> int:
     if o == 4:
         return 2
     return 4  # o == 6
+
+
+def elevated_boundary_order(interior_order: int) -> int:
+    """One formal order step up for boundary rows (``2→4``, ``4→6``, ``6→8``)."""
+    from moju.monitor.fd_stencils import validate_fd_order
+
+    o = validate_fd_order(interior_order)
+    if o == 2:
+        return 4
+    if o == 4:
+        return 6
+    return 8  # o == 6
 
 
 def _apply_fornberg_boundary_band(
@@ -76,9 +106,9 @@ def _apply_fornberg_boundary_band(
     also receive a valid shifted Fornberg stencil (never left as zeros).
     """
     import numpy as np
-    from moju.monitor.fd_stencils import fornberg_weights, validate_fd_order
+    from moju.monitor.fd_stencils import fornberg_weights
 
-    bo = validate_fd_order(boundary_order)
+    bo = validate_boundary_fd_order(boundary_order)
     if deriv_order not in (1, 2):
         raise ValueError(f"deriv_order must be 1 or 2, got {deriv_order}")
     width = int(bo + deriv_order)
@@ -470,16 +500,24 @@ def build_diff_matrix_1d_uniform(
             )
         return D, bias
 
-    # matching or order_reduced: interior central + Fornberg bands
+    # matching / order_reduced / order_elevated: interior central + Fornberg bands
     D = np.zeros((n, n), dtype=float)
     _fill_interior_central(D, n, deriv_order=deriv_order, h=h, order=order)
-    b_order = order if mode == "matching" else reduced_boundary_order(order)
+    if mode == "matching":
+        b_order = order
+    elif mode == "order_reduced":
+        b_order = reduced_boundary_order(order)
+    else:
+        b_order = elevated_boundary_order(order)
     match_half = (order + 1) // 2
-    # Clear the matching-width boundary band, then write Fornberg of b_order on
-    # every cleared row (shifted) so order_reduced never leaves gap rows as zeros.
-    for i in range(match_half):
+    elev_half = (b_order + 1) // 2
+    # Cover the wider of the interior half-width and the boundary-order half-width
+    # so elevated bands overwrite near-boundary central rows and reduced never
+    # leaves gap rows as zeros.
+    n_rows = max(match_half, elev_half) if mode == "order_elevated" else match_half
+    for i in range(n_rows):
         D[i, :] = 0.0
-    for i in range(n - match_half, n):
+    for i in range(n - n_rows, n):
         D[i, :] = 0.0
     _apply_fornberg_boundary_band(
         D,
@@ -487,7 +525,7 @@ def build_diff_matrix_1d_uniform(
         deriv_order=deriv_order,
         h=h,
         boundary_order=b_order,
-        n_rows=match_half,
+        n_rows=n_rows,
     )
     return D, None
 
@@ -522,6 +560,136 @@ def _pad_dirichlet_ghosts(a: Any, half: int, *, order: int) -> Any:
     return jnp.concatenate([*left, a, *right], axis=-1)
 
 
+def _interior_central_offsets(
+    *, deriv_order: int, order: int, h: float
+) -> Tuple[Tuple[int, ...], Tuple[float, ...]]:
+    """Offsets and coefficients for the centred interior stencil."""
+    import numpy as np
+    from moju.monitor.fd_stencils import validate_fd_order
+
+    order = validate_fd_order(order)
+    h = float(h)
+    if deriv_order == 1:
+        if order == 2:
+            offs = (-1, 1)
+            coef = (-0.5 / h, 0.5 / h)
+        elif order == 4:
+            c = np.array([1.0, -8.0, 0.0, 8.0, -1.0]) / (12.0 * h)
+            offs = tuple(range(-2, 3))
+            coef = tuple(float(v) for v in c)
+        else:
+            c = np.array([-1.0, 9.0, -45.0, 0.0, 45.0, -9.0, 1.0]) / (60.0 * h)
+            offs = tuple(range(-3, 4))
+            coef = tuple(float(v) for v in c)
+    elif deriv_order == 2:
+        if order == 2:
+            offs = (-1, 0, 1)
+            coef = (1.0 / (h * h), -2.0 / (h * h), 1.0 / (h * h))
+        elif order == 4:
+            c = np.array([-1.0, 16.0, -30.0, 16.0, -1.0]) / (12.0 * h * h)
+            offs = tuple(range(-2, 3))
+            coef = tuple(float(v) for v in c)
+        else:
+            c = np.array([2.0, -27.0, 270.0, -490.0, 270.0, -27.0, 2.0]) / (
+                180.0 * h * h
+            )
+            offs = tuple(range(-3, 4))
+            coef = tuple(float(v) for v in c)
+    else:
+        raise ValueError(f"deriv_order must be 1 or 2, got {deriv_order}")
+    return offs, coef
+
+
+def _fornberg_row_weights(
+    i: int,
+    n: int,
+    *,
+    deriv_order: int,
+    h: float,
+    boundary_order: int,
+) -> Tuple[Any, Any]:
+    """Index vector and weights for one Fornberg boundary row (same as matrix build)."""
+    import numpy as np
+    from moju.monitor.fd_stencils import fornberg_weights
+
+    bo = validate_boundary_fd_order(boundary_order)
+    width = int(bo + deriv_order)
+    half = width // 2
+    if i < n // 2:
+        left, right = 0, width
+        if i >= width:
+            left = i - half
+            right = left + width
+    else:
+        left, right = n - width, n
+        if i < n - width:
+            left = i - half
+            right = left + width
+    idx = np.arange(left, right)
+    w = fornberg_weights(float(i - left), (idx - left).astype(float), deriv_order)[
+        deriv_order, :
+    ] / (h**deriv_order)
+    return idx, w
+
+
+def _apply_sparse_fornberg_family(
+    a: Any,
+    h: float,
+    *,
+    deriv_order: int,
+    order: int,
+    mode: str,
+) -> Any:
+    """
+    Apply matching / order_reduced / order_elevated without an ``n×n`` matrix.
+
+    Interior uses the same centred coefficients as ``_fill_interior_central``;
+    boundary bands use the same Fornberg rows as ``build_diff_matrix_1d_uniform``.
+    """
+    n = int(a.shape[-1])
+    if mode == "matching":
+        b_order = order
+    elif mode == "order_reduced":
+        b_order = reduced_boundary_order(order)
+    else:
+        b_order = elevated_boundary_order(order)
+    match_half = (order + 1) // 2
+    elev_half = (b_order + 1) // 2
+    n_rows = max(match_half, elev_half) if mode == "order_elevated" else match_half
+    width = int(b_order + deriv_order)
+    if width > n:
+        raise ValueError(
+            f"Fornberg boundary band needs width={width} points for "
+            f"boundary_order={b_order}, deriv_order={deriv_order}, got n={n}"
+        )
+
+    offs, coef = _interior_central_offsets(
+        deriv_order=deriv_order, order=order, h=h
+    )
+    # Interior starts after the cleared boundary band of the *interior* half-width
+    # for matching/reduced; elevated may overwrite additional near-boundary rows.
+    i0 = n_rows
+    i1 = n - n_rows
+    out = jnp.zeros_like(a)
+    if i1 > i0:
+        acc = 0.0
+        for off, c in zip(offs, coef):
+            if abs(c) < 1e-30:
+                continue
+            acc = acc + c * a[..., i0 + off : i1 + off]
+        out = out.at[..., i0:i1].set(acc)
+
+    for i in list(range(n_rows)) + list(range(n - n_rows, n)):
+        idx, w = _fornberg_row_weights(
+            i, n, deriv_order=deriv_order, h=h, boundary_order=b_order
+        )
+        row = 0.0
+        for j, coef_j in enumerate(w):
+            row = row + float(coef_j) * a[..., int(idx[j])]
+        out = out.at[..., i].set(row)
+    return out
+
+
 def apply_diff_uniform_1d(
     values: Any,
     h: float,
@@ -534,7 +702,7 @@ def apply_diff_uniform_1d(
     use_field_boundary_values: bool = False,
     periodic: bool = False,
 ) -> Any:
-    """Apply a 1D uniform differentiation matrix along ``axis``."""
+    """Apply a 1D uniform differentiation operator along ``axis``."""
     from moju.monitor.fd_stencils import validate_fd_order
 
     order = validate_fd_order(order)
@@ -543,12 +711,16 @@ def apply_diff_uniform_1d(
     h = float(h)
 
     if periodic:
-        D, _ = build_diff_matrix_1d_uniform(
-            n, h, deriv_order=deriv_order, order=order, periodic=True
+        # Circulant: apply via rolls (avoids n×n for large periodic grids).
+        offs, coef = _interior_central_offsets(
+            deriv_order=deriv_order, order=order, h=h
         )
-        flat = a.reshape(-1, n)
-        out = flat @ jnp.asarray(D).T
-        return jnp.moveaxis(out.reshape(a.shape), -1, axis)
+        out = jnp.zeros_like(a)
+        for off, c in zip(offs, coef):
+            if abs(c) < 1e-30:
+                continue
+            out = out + c * jnp.roll(a, shift=-int(off), axis=-1)
+        return jnp.moveaxis(out, -1, axis)
 
     mode = validate_boundary_closure(boundary_closure)
 
@@ -570,20 +742,24 @@ def apply_diff_uniform_1d(
             lo, hi = float(boundary_values[0]), float(boundary_values[1])
             a_bc = a.at[..., 0].set(lo).at[..., -1].set(hi)
             padded = _pad_dirichlet_ghosts(a_bc, half, order=order)
-        # Centred differentiation on the padded line (matching interior stencils only)
-        D_pad, _ = build_diff_matrix_1d_uniform(
-            int(padded.shape[-1]),
+        # Sparse matching on the padded line, then restrict.
+        out_pad = _apply_sparse_fornberg_family(
+            padded,
             h,
             deriv_order=deriv_order,
             order=order,
-            boundary_closure="matching",
-            boundary_values=None,
+            mode="matching",
         )
-        flat = padded.reshape(-1, padded.shape[-1])
-        out_pad = flat @ jnp.asarray(D_pad).T
-        out = out_pad[:, half : half + n].reshape(a.shape)
+        out = out_pad[..., half : half + n]
         return jnp.moveaxis(out, -1, axis)
 
+    if mode in ("matching", "order_reduced", "order_elevated"):
+        out = _apply_sparse_fornberg_family(
+            a, h, deriv_order=deriv_order, order=order, mode=mode
+        )
+        return jnp.moveaxis(out, -1, axis)
+
+    # sbp (and any remaining modes): dense matrix path (small-n / diagnostic use).
     bv = boundary_values
     D, bias = build_diff_matrix_1d_uniform(
         n,
