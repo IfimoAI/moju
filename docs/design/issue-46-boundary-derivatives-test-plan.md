@@ -85,6 +85,47 @@ If (1) or (2) fails → **stop and report**; do not ship.
 Run the full pytest suite on the versions CI uses (3.10 and 3.11). Pass =
 green suite (skip counts unchanged in kind).
 
+## E. Roundoff vs truncation diagnosis (stated before measuring)
+
+**Purpose.** Decide whether the dense-grid endpoint / interior misses (including
+the case study's `3.26e-6` boundary and `1.13e-6` interior gaps) are
+**roundoff-limited** for float64 finite differences, not a stencil-order defect.
+§B.1 remains **FAIL** as recorded; this section does not revise that criterion.
+
+**Fields / grids.**
+
+1. Stand-in: `u(x) = sin(2πx) + 0.5·cos(4πx)` on `x_i = i/N`, exact `u_xx`
+   analytic.
+2. Certified field sampled output, **if** saved arrays are available read-only
+   from `docs/case-studies/function-space-certification` on the case-study
+   branch (do not modify that branch). If no arrays are present, record that
+   and run (1) only.
+
+**N:** `{64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536}`.
+
+**Closures:** `matching` and `order_elevated`, `fd_order=4`.
+
+**Metrics at each N:** `|u_xx_FD − u_xx_ref|` at (a) the right endpoint and
+(b) the interior node nearest `x = 0.9912872314453125` (or the stand-in's
+nearest index). Overlay:
+
+- **Roundoff estimate:** `ε · max|u| · Σ|c_k| / h²` with `ε = 2.2e-16` and
+  `c_k` the second-derivative stencil coefficients used at that node
+  (endpoint row for the boundary metric; interior centred stencil for the
+  interior metric).
+- **Truncation trend:** for the boundary, a guide `∝ N^{-p}` with `p = 4`
+  (matching) or `p = 6` (elevated); for the interior, `∝ N^{-4}`.
+
+**Rule (fixed before results).** If, at large N, the measured error follows the
+roundoff estimate within a factor of about **3** and **rises as N grows**, then
+the dense-grid misses are roundoff-limited for finite differences in float64,
+not a stencil-order defect. Report the crossover N where total error is
+smallest for each closure (boundary and interior).
+
+**Plot.** Matplotlib only, from measured data: labelled log–log axes, legend,
+PDF + SVG + 300 dpi PNG; script committed under
+`docs/design/issue-46-fd-roundoff/`.
+
 ## Results
 
 *(filled after implementation; criteria above unchanged)*
