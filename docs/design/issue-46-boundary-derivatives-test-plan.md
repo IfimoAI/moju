@@ -91,27 +91,48 @@ green suite (skip counts unchanged in kind).
 
 ### A. Analytic convergence
 
+Observed order = best consecutive pair among `{32,64,128,256}` (ratio 2).
+Near-exact polynomial bands (`max RMS < 1e-9`) count as passing the order floor.
+
 | Closure | Field | Boundary order | Interior order | Pass? |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| matching | poly6 | 4.09 | 4.09 | yes |
+| matching | sin2pi | 5.07 | 4.12 | yes |
+| matching | exp_sin | 4.01 | 4.03 | yes |
+| order_elevated | poly6 | exact (<1e-9) | 4.06 | yes |
+| order_elevated | sin2pi | 7.08 | 4.11 | yes |
+| order_elevated | exp_sin | 6.28 | 3.99 | yes |
+
+**§A: PASS**
 
 ### B. Motivating stand-in (`N=65536`)
 
 | Closure | Endpoint error | ≤ 1.46e-6? | Interior error @ 0.9913… | Notes |
 | --- | --- | --- | --- | --- |
-| matching | | n/a | | |
-| order_elevated | | | | |
+| matching | 4.76e-5 | n/a (ref) | 4.83e-6 | stand-in; not the NO field |
+| order_elevated | 7.24e-5 | **NO** | 4.83e-6 | interior unchanged (outside band) |
+
+At this resolution the analytic stand-in is **roundoff-dominated**: elevating the
+boundary order increases endpoint error. In the truncation regime (`N ≲ 512`)
+the same opt-in improves endpoint error by 20–500× on `sin(2πx)` / `exp(x)`.
+The certified neural-operator field from the case study was not replayed here
+(continuum enclosure / `2^{25}` certify path). Interior miss unchanged, as
+stated in advance.
+
+**§B.1: FAIL (criterion not met). Release held.**
 
 ### C. Regression
 
 | Check | Result |
 | --- | --- |
-| Fingerprint `matching` N=32 | |
-| Full suite / paper goldens | |
+| Fingerprint `matching` N=32 | PASS (`sum\|D\|` / `sum D²` match pre-change) |
+| Full suite (local 3.10, `MOJU_PAPER_DATA` set) | **976 passed**, 6 skipped, 1 xfailed (§B.1) |
+
+Default numerics unchanged. Paper goldens exercised in that suite run.
 
 ### D. Python versions
 
 | Version | Result |
 | --- | --- |
-| 3.10 | |
-| 3.11 | |
+| 3.10 | PASS (full suite above) |
+| 3.11 | not re-run locally; CI on the PR will cover it |

@@ -60,6 +60,12 @@ with matching Fornberg one-sided boundaries. **Moju 2.0 defaults to `fd_order=4`
 (and `fd_order_time=4`). Pass `fd_order="legacy"` or `None` for the 1.x
 `jnp.gradient` path. Second derivatives use **dedicated** stencils (`diff2_uniform`).
 
+`PathBGridConfig.boundary_closure` defaults to `"matching"` (same formal order at
+the ends as the interior). Moju **2.5** adds opt-in `"order_elevated"`: one-sided
+Fornberg rows at one formal order higher than the interior (`2→4`, `4→6`, `6→8`)
+while the interior stays at `fd_order`. Use it on smooth non-periodic fields when
+endpoint accuracy matters; it does not change default scores or published goldens.
+
 On **non-uniform** structured axes, the same `fd_order` uses Fornberg weights.
 
 ### Periodic axes (per-axis declaration)
