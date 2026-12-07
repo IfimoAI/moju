@@ -60,6 +60,17 @@ with matching Fornberg one-sided boundaries. **Moju 2.0 defaults to `fd_order=4`
 (and `fd_order_time=4`). Pass `fd_order="legacy"` or `None` for the 1.x
 `jnp.gradient` path. Second derivatives use **dedicated** stencils (`diff2_uniform`).
 
+`PathBGridConfig.boundary_closure` defaults to `"matching"` (same formal order at
+the ends as the interior). Moju **2.5** adds opt-in `"order_elevated"`: one-sided
+Fornberg rows at one formal order higher than the interior (`2→4`, `4→6`, `6→8`)
+while the interior stays at `fd_order`. It improves endpoint accuracy on **coarse
+and moderate** grids in the truncation regime (roughly **N ≲ 1024** for the
+order-4 stand-in studied in issue #46). It does **not** help — and can hurt —
+on very fine grids where float64 roundoff dominates (`∝ Σ|c_k|/h²`). It does not
+change default scores or published goldens. For high-accuracy audits on dense
+non-periodic grids, prefer supplying solver/autodiff derivatives or a future
+spectral / Chebyshev Path B mode.
+
 On **non-uniform** structured axes, the same `fd_order` uses Fornberg weights.
 
 ### Periodic axes (per-axis declaration)

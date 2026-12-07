@@ -52,9 +52,15 @@ class PathBGridConfig:
     for diagnostic error estimates; never changes residual values. Pair with
     ``derivative_error_method`` on :meth:`ResidualEngine.compute_residuals`.
 
-    ``boundary_closure`` (Phase A4, opt-in; default ``\"matching\"``):
-      - ``\"matching\"``: Fornberg one-sided of the same formal order as the interior.
+    ``boundary_closure`` (Phase A4 / 2.5; default ``\"matching\"``):
+      - ``\"matching\"`` (default): Fornberg one-sided of the same formal order as
+        the interior. Default numerical behaviour.
       - ``\"order_reduced\"``: boundary rows one order lower (4→2, 6→4).
+      - ``\"order_elevated\"`` (Moju 2.5, opt-in): boundary rows one formal order
+        higher (``2→4``, ``4→6``, ``6→8``). Interior stencils stay at ``fd_order``.
+        Improves endpoints on coarse/moderate grids (truncation regime; roughly
+        ``N ≲ 1024`` for the issue #46 stand-in). Does not help — and can hurt —
+        where float64 roundoff dominates. Does not change the default.
       - ``\"sbp\"``: summation-by-parts style boundary blocks.
       - ``\"bc_aware\"``: ghost-point centred closures using field boundary samples as
         Dirichlet data when ``use_field_boundary_values`` is True (never assumed
