@@ -1,0 +1,11 @@
+# Pinned environment for Zenodo Path A / Path B slab-cooling notebooks.
+# Recovered from the `physics_ai` conda env that executed the seven
+# `moju_1D_Heat_Simulation_lbfgs_*.ipynb` training notebooks (kernelspec
+# `physics_ai`, language_info Python 3.11.14) before the 2026-05-30
+# reference commit and 2026-06-03 Zenodo deposit. Evidence: site-packages
+# dist-info timestamps (jax/jaxlib 2026-05-02, optax 2026-03-16, numpy
+# 2026-03-18) and notebook metadata. Use Python 3.11.14.
+jax==0.9.1
+jaxlib==0.9.1
+optax==0.2.7
+numpy==2.4.3
