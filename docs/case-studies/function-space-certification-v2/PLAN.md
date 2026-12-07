@@ -114,9 +114,13 @@ Moju’s Burgers law uses `ν = U L / Re`. Constants are set so the catalog visc
 - `Laws.burgers_equation` with `law_implied_audits=True` (shipped implied-ν row).
 - Path B fill with `fill_law_fd=True` and `PathBGridConfig`:
   - `diff_method="fd"`, `fd_order=4`, `fd_order_time=4`, `boundary_closure="matching"`
-  - `periodic=(True, False)` for `(x, t)` — spatial periodicity is declared because the released Burgers problem is periodic in `x` and not in `t`. Bare `periodic=False` on both axes would mis-state the domain; that declaration is recorded here before any run.
+  - `layout="separable"`, `steady=False`, spatial field layout with **leading time axis** `(nt, nx, …)` as required by Moju’s unsteady Path B fill
+  - `periodic=True` on the single spatial axis — declared because the released Burgers problem is periodic in `x`. Time is the leading axis and uses temporal FD (not a spatial `periodic` flag). Bare `periodic=False` would mis-state the spatial domain; that declaration is recorded here before any run.
+  - `weighted_norms=False` on `compute_residuals` for these structured grids (default weight broadcast is incompatible with `(nt, nx)` Burgers residuals in 2.5.0; recorded before the run).
 - `jax_enable_x64` for float64 FD.
-- Grids: usual training-like resolution and moderate grids with **at most 1 024 points per dimension** (space and time). Finite-difference second derivatives become float64 roundoff-limited above about `N ≈ 1 024–2 048` (Moju issue #46 diagnosis). Planned set: spatial/temporal pairs with each side in `{64, 256, 1024}` as feasible for the space–time field, plus the native training layout `16 × 17` as the “usual” coarse grid. Exact grid list for the run is frozen in the scripts to those values; no denser grid is used for Moju FD.
+- Grids: usual training-like resolution and moderate grids with **at most 1 024 points per dimension** (space and time). Finite-difference second derivatives become float64 roundoff-limited above about `N ≈ 1 024–2 048` (Moju issue #46 diagnosis). Frozen Moju grids: `(nx, nt) ∈ {(16, 17), (64, 64), (256, 128), (1024, 256)}`. No denser Moju FD grid.
+
+**Deviation (derivative-field resolution for implied ν):** pointwise certified enclosures of `u, u_x, u_t, u_xx` are taken from a `DerivativeField` certified with the authors’ released code at `FourierGrid((64, 32), lengths=(1.0, 17/16))`, `Method("ibp","gaussian",strategy="taylor_cell")`, `moment_order=16`. The paper’s Burgers residual script uses `(16384, 4096)`; that residual certificate is attempted separately under the four-hour CPU budget. Reason: on this CPU, `(64, 32)` already takes about six minutes; the paper residual grid is not feasible within the budget.
 
 **Secondary (optional, reported separately):** same grids with `boundary_closure="order_elevated"`.
 
