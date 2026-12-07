@@ -35,6 +35,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   issue #46.
 - High-accuracy audits on dense non-periodic grids should use solver/autodiff
   derivatives or a future spectral / Chebyshev Path B mode.
+- Path A / Path B notebooks pin the paper-training stack (Python 3.11.14,
+  ``jax``/``jaxlib`` 0.9.1, ``optax`` 0.2.7, ``numpy`` 2.4.3) and seed Path A
+  RNGs so the published constitutive score (93.42%) reproduces within the
+  existing 0.5 pp tolerance; see issue #49 and ``docs/paper_metadata.md``.
 
 ## [2.4.2] - 2026-10-29
 

@@ -27,6 +27,19 @@ The preprint PDF is on Zenodo; software and Colab notebooks are on GitHub. Zenod
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20519331.svg)](https://doi.org/10.5281/zenodo.20519331)
 ```
 
+## Path A / Path B pinned environment
+
+Reproduce the Zenodo slab-cooling notebooks with **Python 3.11.14** and:
+
+| Package | Version |
+|---------|---------|
+| `jax` | 0.9.1 |
+| `jaxlib` | 0.9.1 |
+| `optax` | 0.2.7 |
+| `numpy` | 2.4.3 |
+
+Pins live in [`examples/Notebooks/requirements-paper.txt`](../examples/Notebooks/requirements-paper.txt) and in the notebooks' install cells. They match the `physics_ai` conda env that ran the seven playground `moju_1D_Heat_Simulation_lbfgs_*.ipynb` trainings (kernelspec `physics_ai`, `language_info` 3.11.14) before the 2026-05-30 reference commit. Path A also seeds `random` / NumPy (`0`) and uses `jax.random.PRNGKey(0)`. Scoring code, expected scores (e.g. 93.42%), and the 0.5 pp tolerance are unchanged. See issue #49.
+
 ## Maintainer notes
 
 - Push notebook renames to GitHub **`main`** before sharing Colab badge links.
