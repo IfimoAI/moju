@@ -127,17 +127,26 @@ def test_path_a_notebook_colab_setup():
     nb = json.loads(PATH_A_NB.read_text())
     joined = "\n".join("".join(c.get("source", [])) for c in nb["cells"])
     assert COLAB_BADGE in joined
-    assert "moju==2.0.0" in joined
+    # Paper-training pins (issue #49); keep scoring / TOL_PP assertions elsewhere.
+    assert 'jax==0.9.1' in joined
+    assert 'jaxlib==0.9.1' in joined
+    assert 'optax==0.2.7' in joined
+    assert 'numpy==2.4.3' in joined
+    assert "moju>=2.5.0" in joined
+    assert "random.seed(0)" in joined
+    assert "np.random.seed(0)" in joined
     assert "git clone" in joined
-    assert "optax" in joined
     assert "/content/moju/examples/Notebooks" in joined
+    assert (NOTEBOOKS / "requirements-paper.txt").is_file()
 
 
 def test_path_b_notebook_colab_and_wide2_url():
     nb = json.loads(PATH_B_NB.read_text())
     joined = "\n".join("".join(c.get("source", [])) for c in nb["cells"])
     assert COLAB_BADGE in joined
-    assert "moju==2.0.0" in joined
+    assert 'jax==0.9.1' in joined
+    assert 'optax==0.2.7' in joined
+    assert "moju>=2.5.0" in joined
     assert WIDE2_RAW in joined
     assert "w2_const_prop_1D_cooling_slab" not in joined
     assert "__MACOSX" in joined or "json_members" in joined
