@@ -117,8 +117,10 @@ def test_matching_matrix_fingerprint_unchanged():
 @pytest.mark.xfail(
     strict=True,
     reason=(
-        "issue-46 test plan §B.1: analytic stand-in at N=65536 is roundoff-dominated; "
-        "order_elevated endpoint error stays above 1.46e-6 (criterion not met)"
+        "issue-46 test plan §B.1 remains FAIL: at N=65536 the stand-in endpoint "
+        "error is float64 roundoff-limited (∝ Σ|c_k|/h²); order_elevated cannot "
+        "meet 1.46e-6 and can be worse than matching. See "
+        "docs/design/issue-46-fd-roundoff/ and test-plan §E."
     ),
 )
 def test_motivating_standin_endpoint_elevated_within_allowance():

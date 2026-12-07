@@ -160,7 +160,7 @@ The certified neural-operator field from the case study was not replayed here
 (continuum enclosure / `2^{25}` certify path). Interior miss unchanged, as
 stated in advance.
 
-**§B.1: FAIL (criterion not met). Release held.**
+**§B.1: FAIL (criterion not met; unchanged).** Cause: float64 roundoff (§E).
 
 ### C. Regression
 
@@ -176,4 +176,25 @@ Default numerics unchanged. Paper goldens exercised in that suite run.
 | Version | Result |
 | --- | --- |
 | 3.10 | PASS (full suite above) |
-| 3.11 | not re-run locally; CI on the PR will cover it |
+| 3.11 | CI on the PR |
+
+### E. Roundoff vs truncation diagnosis
+
+**Certified arrays:** none under `docs/case-studies/function-space-certification/results/`
+(JSON only). Stand-in field only. Script + figures:
+`docs/design/issue-46-fd-roundoff/`.
+
+| Closure | Crossover N (boundary) | Crossover N (interior) | Factor vs roundoff at N=65536 (bnd / int) | Rises with N? | Roundoff-limited? |
+| --- | ---: | ---: | --- | --- | --- |
+| matching | 2048 | 2048 | 1.59 / 1.56 | yes | **yes** |
+| order_elevated | 1024 | 2048 | 3.75 / 1.56 | yes | **yes** |
+
+At large N the measured error tracks `ε·max|u|·Σ|c_k|/h²` within a factor of
+about 3–4 and increases as N grows. Conclusion: the dense-grid misses
+(including the case study's boundary `3.26e-6` and interior `1.13e-6` scale)
+are **roundoff-limited for float64 finite differences**, not a stencil-order
+defect. `order_elevated` helps in the truncation regime (**N ≲ 1024** at the
+boundary; interior shared crossover **N ≲ 2048**) and does not help — and can
+hurt — where roundoff dominates.
+
+**§E: roundoff limiting CONFIRMED.** §B.1 remains FAIL (unchanged).

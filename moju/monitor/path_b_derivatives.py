@@ -58,8 +58,9 @@ class PathBGridConfig:
       - ``\"order_reduced\"``: boundary rows one order lower (4→2, 6→4).
       - ``\"order_elevated\"`` (Moju 2.5, opt-in): boundary rows one formal order
         higher (``2→4``, ``4→6``, ``6→8``). Interior stencils stay at ``fd_order``.
-        Use on non-periodic smooth fields when endpoint accuracy matters
-        (see issue #46). Does not change the default.
+        Improves endpoints on coarse/moderate grids (truncation regime; roughly
+        ``N ≲ 1024`` for the issue #46 stand-in). Does not help — and can hurt —
+        where float64 roundoff dominates. Does not change the default.
       - ``\"sbp\"``: summation-by-parts style boundary blocks.
       - ``\"bc_aware\"``: ghost-point centred closures using field boundary samples as
         Dirichlet data when ``use_field_boundary_values`` is True (never assumed

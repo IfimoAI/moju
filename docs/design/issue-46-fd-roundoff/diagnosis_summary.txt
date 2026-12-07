@@ -1,0 +1,7 @@
+§E roundoff-vs-truncation diagnosis (stand-in field)
+certified arrays available: no
+
+matching: {'rising_boundary': True, 'rising_interior': True, 'factor_boundary_Nmax': 1.5887746815329562, 'factor_interior_Nmax': 1.5635037165221126, 'within_about3_boundary_Nmax': True, 'within_about3_interior_Nmax': True, 'ratio_boundary_Nmax': 0.6294158710001175, 'ratio_interior_Nmax': 0.6395891416391507, 'mean_ratio_boundary_largeN': 0.38634279802120963, 'mean_ratio_interior_largeN': 0.4802356898829978, 'crossover_N_boundary': 2048, 'crossover_N_interior': 2048, 'roundoff_limited_boundary': True, 'roundoff_limited_interior': True}
+order_elevated: {'rising_boundary': True, 'rising_interior': True, 'factor_boundary_Nmax': 3.753078189588264, 'factor_interior_Nmax': 1.5635037165221126, 'within_about3_boundary_Nmax': True, 'within_about3_interior_Nmax': True, 'ratio_boundary_Nmax': 0.2664479527163025, 'ratio_interior_Nmax': 0.6395891416391507, 'mean_ratio_boundary_largeN': 0.30331790027497196, 'mean_ratio_interior_largeN': 0.4802356898829978, 'crossover_N_boundary': 1024, 'crossover_N_interior': 2048, 'roundoff_limited_boundary': True, 'roundoff_limited_interior': True}
+
+Rule: large-N error follows roundoff within ~3× and rises with N.

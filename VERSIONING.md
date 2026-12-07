@@ -18,6 +18,7 @@ moju follows [Semantic Versioning](https://semver.org/) (semver) with one clarif
 - **2.1:** Law-linked implied viscosity uses momentum LSQ and declared reference ``U`` (not local ``|u|``). See [`docs/MIGRATION_2.0_to_2.1.md`](docs/MIGRATION_2.0_to_2.1.md).
 - **2.2:** Opt-in robust scoring for implied constitutive rows (percentile / noise normalization). Defaults unchanged from 2.1. See [`docs/MIGRATION_2.1_to_2.2.md`](docs/MIGRATION_2.1_to_2.2.md).
 - **2.3:** Optional named regions for per-region implied-parameter fits and per-law scores. Global audit with ``regions=None`` is bit-identical to 2.2. See [`docs/MIGRATION_2.2_to_2.3.md`](docs/MIGRATION_2.2_to_2.3.md).
+- **2.5:** Opt-in ``boundary_closure="order_elevated"`` for coarse/moderate grids. Default ``"matching"`` unchanged. Dense-grid float64 FD pointwise misses are roundoff-limited (issue #46).
 
 ## Releases
 

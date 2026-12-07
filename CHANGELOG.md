@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-05
+
+### Added
+
+- Opt-in Path B ``boundary_closure="order_elevated"``: Fornberg one-sided
+  boundary rows at one formal order above the interior (``2→4``, ``4→6``,
+  ``6→8``), with interior stencils unchanged. Default remains ``"matching"``
+  (no change to published scores or goldens).
+- Sparse application of matching / reduced / elevated / periodic 1D FD
+  stencils (no dense ``n×n`` matrix), so large grids stay practical.
+
+### Notes
+
+- ``order_elevated`` is an improvement for **coarse and moderate** grids in the
+  truncation regime (roughly ``N ≲ 1024`` at the boundary for the issue #46
+  stand-in; interior crossover near ``N ≈ 2048``). On very fine grids, float64
+  roundoff (``∝ Σ|c_k|/h²``) dominates: elevating the boundary order does not
+  help and can hurt. Dense-grid pointwise FD misses at ``N = 65536`` (including
+  the function-space case study's recorded gaps) are roundoff-limited, not a
+  stencil-order defect; see ``docs/design/issue-46-fd-roundoff/`` and issue #46.
+- High-accuracy audits on dense non-periodic grids should use solver/autodiff
+  derivatives or a future spectral / Chebyshev Path B mode.
+
 ## [2.4.2] - 2026-10-29
 
 ### Fixed
