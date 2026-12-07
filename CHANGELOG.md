@@ -23,9 +23,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   truncation regime (roughly ``N ≲ 1024`` at the boundary for the issue #46
   stand-in; interior crossover near ``N ≈ 2048``). On very fine grids, float64
   roundoff (``∝ Σ|c_k|/h²``) dominates: elevating the boundary order does not
-  help and can hurt. Dense-grid pointwise FD misses at ``N = 65536`` (including
-  the function-space case study's recorded gaps) are roundoff-limited, not a
-  stencil-order defect; see ``docs/design/issue-46-fd-roundoff/`` and issue #46.
+  help and can hurt. §E diagnosis (stand-in, ``N = 65,536``): measured error
+  factors vs the roundoff estimate are **1.59 / 1.56** (matching,
+  boundary / interior) and **3.75 / 1.56** (``order_elevated``, boundary /
+  interior). The elevated boundary factor exceeds the rule's ``about 3``;
+  the roundoff-limited conclusion rests on the **default** ``matching``
+  closure (factors well within about 3, errors rising with ``N``). Dense-grid
+  pointwise FD misses (including the function-space case study's recorded
+  gaps) are therefore treated as roundoff-limited for float64 FD, not a
+  stencil-order defect; see ``docs/design/issue-46-fd-roundoff/`` and
+  issue #46.
 - High-accuracy audits on dense non-periodic grids should use solver/autodiff
   derivatives or a future spectral / Chebyshev Path B mode.
 
