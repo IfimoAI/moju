@@ -68,6 +68,10 @@ from moju.monitor.law_implied_diagnostics import (
     merge_fragment_law_implied_audit_specs,
     merge_law_implied_audit_specs,
 )
+from moju.monitor.implied_error_estimates import (
+    ImpliedErrorEstimate,
+    estimate_implied_error,
+)
 from moju.monitor.model_derived_registry import (
     MODEL_DERIVED_REGISTRY,
     ModelDerivedBridge,
@@ -171,6 +175,8 @@ __all__ = [
     "percentile_tail_adequacy",
     "validate_region_min_points",
     "ImpliedPropertyResult",
+    "ImpliedErrorEstimate",
+    "estimate_implied_error",
     "effective_audit_specs_for_fragment",
     "law_implied_unsupported_reasons",
     "list_laws_with_implied_diagnostics",

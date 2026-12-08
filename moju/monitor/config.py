@@ -114,6 +114,8 @@ class MonitorConfig:
     # When True (default), prepend auto implied_delta rows from :mod:`moju.monitor.law_implied_diagnostics`
     # for each selected law (e.g. Fourier -> thermal_diffusivity balance T_t − α_model·T_laplacian).
     law_implied_audits: bool = True
+    # Moju 2.6.0: opt-in per-point implied-parameter error half-widths (default off).
+    implied_error_estimates: bool = False
     constitutive_audit: List[AuditSpec] = field(default_factory=list)
     constitutive_custom: List[Dict[str, Any]] = field(default_factory=list)
     # Ordered steps: each {"output_key": str, "expr": dict} evaluated before groups / FD / laws.
@@ -150,6 +152,7 @@ class MonitorConfig:
             "laws": list(self.laws),
             "groups": list(self.groups),
             "law_implied_audits": bool(self.law_implied_audits),
+            "implied_error_estimates": bool(self.implied_error_estimates),
             "constitutive_audit": [s.to_dict() for s in self.constitutive_audit],
             "constitutive_custom": list(self.constitutive_custom),
             "derived_state_chain": list(self.derived_state_chain),
@@ -208,6 +211,7 @@ class MonitorConfig:
             laws=list(d.get("laws") or []),
             groups=list(d.get("groups") or []),
             law_implied_audits=bool(d.get("law_implied_audits", True)),
+            implied_error_estimates=bool(d.get("implied_error_estimates", False)),
             constitutive_audit=[AuditSpec.from_dict(x) for x in (d.get("constitutive_audit") or [])],
             constitutive_custom=list(d.get("constitutive_custom") or []),
             derived_state_chain=list(d.get("derived_state_chain") or []),
