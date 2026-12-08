@@ -3,6 +3,9 @@ Per-point implied-parameter error half-widths (Moju 2.6.0, opt-in).
 
 Truncation probe: Richardson at FD order ``p`` with spacings ``h``, ``2h``, ``4h``
 (see ``docs/design/2.6.0-plan.md``). Roundoff uses machine epsilon of the field dtype.
+
+§1b: windowed-median convergence ratio and graded reliability
+(``clean`` / ``inflated`` / ``unreliable``) with GCI-style safety factors.
 """
 
 from __future__ import annotations
@@ -22,14 +25,31 @@ from moju.monitor.fd_stencils import (
 TRUNCATION_PROBE_H2H4H = "richardson_h_2h_4h"
 TRUNCATION_PROBE_NONE = "none"
 
+# §1b graded reliability (int codes; higher = better when combining with min)
+RELIABILITY_UNRELIABLE = 0
+RELIABILITY_INFLATED = 1
+RELIABILITY_CLEAN = 2
+RELIABILITY_NAMES = {
+    RELIABILITY_UNRELIABLE: "unreliable",
+    RELIABILITY_INFLATED: "inflated",
+    RELIABILITY_CLEAN: "clean",
+}
+
+WINDOW_SIZE_DEFAULT = 5
+WINDOW_MIN_FINITE = 3
+SAFETY_FACTOR_CLEAN = 1.25
+SAFETY_FACTOR_INFLATED = 3.0
+RELIABILITY_RULE = "windowed_median_gci"
+
 
 @dataclass
 class ImpliedErrorEstimate:
-    """Implied value with half-width ``Y`` and reliability mask."""
+    """Implied value with half-width ``Y`` and graded reliability."""
 
     value: Any
     error_half_width: Any
-    truncation_reliable: Any
+    truncation_reliable: Any  # True iff reliability == clean (compat)
+    reliability: Any = None  # int codes: 0 unreliable / 1 inflated / 2 clean
     error_provenance: Dict[str, Any] = field(default_factory=dict)
 
 
@@ -108,19 +128,192 @@ def strided_diff_uniform(
     return jnp.moveaxis(out, -1, axis)
 
 
+def _normalize_axes(ndim: int, axes: Sequence[int]) -> Tuple[int, ...]:
+    out = []
+    for a in axes:
+        ax = int(a) % ndim
+        if ax not in out:
+            out.append(ax)
+    return tuple(out)
+
+
+def windowed_nanmedian(
+    values: Any,
+    axes: Sequence[int],
+    *,
+    window: int = WINDOW_SIZE_DEFAULT,
+    min_count: int = WINDOW_MIN_FINITE,
+    periodic: bool = False,
+    periodic_axes: Optional[Sequence[int]] = None,
+) -> jnp.ndarray:
+    """
+    Local nanmedian of ``values`` over a centred window of size ``window`` on ``axes``.
+
+    Non-periodic edges use only in-domain samples (out-of-range shifts contribute NaN).
+    Requires at least ``min_count`` finite samples; otherwise returns NaN.
+    """
+    a = jnp.asarray(values)
+    if a.ndim == 0:
+        return a
+    w = int(window)
+    if w < 1 or w % 2 == 0:
+        raise ValueError(f"window must be a positive odd int, got {window}")
+    half = w // 2
+    axes_n = _normalize_axes(a.ndim, axes)
+    if periodic_axes is None:
+        per_set = set(axes_n) if periodic else set()
+    else:
+        per_set = set(_normalize_axes(a.ndim, periodic_axes))
+
+    # Build list of offset tuples on the window axes.
+    # For one axis: offsets in [-half, half]; for two: Cartesian product.
+    from itertools import product
+
+    ranges = [range(-half, half + 1) for _ in axes_n]
+    offset_lists = list(product(*ranges))
+
+    stacked = []
+    for offsets in offset_lists:
+        shifted = a
+        for ax, off in zip(axes_n, offsets):
+            if off == 0:
+                continue
+            if ax in per_set:
+                # roll(-off)[i] == a[i+off]
+                shifted = jnp.roll(shifted, -int(off), axis=ax)
+            else:
+                n = shifted.shape[ax]
+                idx = jnp.arange(n)
+                src = idx + int(off)
+                valid = (src >= 0) & (src < n)
+                # move axis to end for gather
+                moved = jnp.moveaxis(shifted, ax, -1)
+                pad = jnp.concatenate(
+                    [moved, jnp.full(moved.shape[:-1] + (1,), jnp.nan, dtype=moved.dtype)],
+                    axis=-1,
+                )
+                gathered = pad[..., jnp.where(valid, src, n)]
+                shifted = jnp.moveaxis(gathered, -1, ax)
+        stacked.append(shifted)
+
+    stack = jnp.stack(stacked, axis=0)
+    finite = jnp.isfinite(stack)
+    count = jnp.sum(finite.astype(stack.dtype), axis=0)
+    # nanmedian via sorting: replace nan with +inf, sort, pick middle of finite
+    fill = jnp.where(finite, stack, jnp.nan)
+    # jnp.nanmedian available in recent jax
+    med = jnp.nanmedian(fill, axis=0)
+    return jnp.where(count >= float(min_count), med, jnp.nan)
+
+
+def classify_windowed_reliability(
+    r_point: Any,
+    *,
+    fd_order: int,
+    levels_finite: Any,
+    window_axes: Sequence[int],
+    window: int = WINDOW_SIZE_DEFAULT,
+    periodic: bool = False,
+    periodic_axes: Optional[Sequence[int]] = None,
+) -> jnp.ndarray:
+    """
+    Grade reliability from windowed median of the three-level ratio ``r``.
+
+    Returns int codes: unreliable=0, inflated=1, clean=2.
+    """
+    p = float(validate_fd_order(fd_order))
+    lo = 2.0 ** (p - 1.0)
+    hi = 2.0 ** (p + 1.0)
+    base = jnp.asarray(levels_finite, dtype=bool)
+    r_win = windowed_nanmedian(
+        r_point,
+        window_axes,
+        window=window,
+        min_count=WINDOW_MIN_FINITE,
+        periodic=periodic,
+        periodic_axes=periodic_axes,
+    )
+    # Short axes (e.g. nt=17 with 4h): window may have <3 finite samples.
+    # Fall back to the centre pointwise r when levels fit and r is finite so
+    # the only 4h-eligible points are not discarded wholesale.
+    r_c = jnp.asarray(r_point)
+    # Prefer windowed median; fall back to centre r on short axes (<3 finite).
+    r_use = jnp.where(
+        jnp.isfinite(r_win),
+        r_win,
+        jnp.where(base & jnp.isfinite(r_c), r_c, jnp.nan),
+    )
+    in_band = lambda rr: jnp.isfinite(rr) & (rr >= lo) & (rr <= hi)
+    # Clean if the windowed ratio supports formal order, or the centre point
+    # itself does (preserves sparse analytic in-band points that a noisy
+    # neighbourhood median would otherwise demote to inflated).
+    clean = base & (in_band(r_use) | in_band(r_c))
+    unreliable = (~base) | (~(jnp.isfinite(r_use) | jnp.isfinite(r_c)))
+    codes = jnp.where(
+        unreliable,
+        jnp.int8(RELIABILITY_UNRELIABLE),
+        jnp.where(
+            clean,
+            jnp.int8(RELIABILITY_CLEAN),
+            jnp.int8(RELIABILITY_INFLATED),
+        ),
+    )
+    return codes
+
+
+def apply_reliability_safety(
+    y_raw: Any,
+    reliability: Any,
+) -> Tuple[jnp.ndarray, jnp.ndarray]:
+    """Apply §1b safety factors; ``truncation_reliable`` is clean-only."""
+    y0 = jnp.asarray(y_raw)
+    rel = jnp.asarray(reliability)
+    y = jnp.where(
+        rel == RELIABILITY_CLEAN,
+        SAFETY_FACTOR_CLEAN * y0,
+        jnp.where(rel == RELIABILITY_INFLATED, SAFETY_FACTOR_INFLATED * y0, jnp.nan),
+    )
+    # Preserve non-finite raw as non-finite after scale when clean/inflated
+    y = jnp.where(jnp.isfinite(y0) | (rel == RELIABILITY_UNRELIABLE), y, jnp.nan)
+    trunc = rel == RELIABILITY_CLEAN
+    return y, trunc
+
+
+def combine_reliability(*codes: Any) -> jnp.ndarray:
+    """Pointwise minimum code across channels (unreliable wins)."""
+    out = jnp.asarray(codes[0], dtype=jnp.int8)
+    for c in codes[1:]:
+        out = jnp.minimum(out, jnp.asarray(c, dtype=jnp.int8))
+    return out
+
+
+def reliability_provenance() -> Dict[str, Any]:
+    return {
+        "reliability_rule": RELIABILITY_RULE,
+        "window_size": WINDOW_SIZE_DEFAULT,
+        "safety_factor_clean": SAFETY_FACTOR_CLEAN,
+        "safety_factor_inflated": SAFETY_FACTOR_INFLATED,
+    }
+
+
 def richardson_truncation_and_reliability(
     d_h: Any,
     d_2h: Any,
     d_4h: Any,
     *,
     fd_order: int,
+    window_axes: Optional[Sequence[int]] = None,
+    window: int = WINDOW_SIZE_DEFAULT,
+    periodic: bool = False,
+    periodic_axes: Optional[Sequence[int]] = None,
 ) -> Tuple[jnp.ndarray, jnp.ndarray]:
     """
-    ``E_trunc = |D_h - D_2h| / (2^p - 1)`` and ``truncation_reliable`` per plan.
+    ``E_trunc = |D_h - D_2h| / (2^p - 1)`` and graded reliability codes (§1b).
 
-    Reliability requires finite ``D_h``, ``D_2h``, ``D_4h`` and
-    ``r = |D_2h - D_4h| / |D_h - D_2h|`` inside ``[2^{p-1}, 2^{p+1}]``.
-    Points where the ``4h`` stencil did not fit (NaN ``D_4h``) are unreliable.
+    Windowed median of ``r = |D_2h - D_4h| / |D_h - D_2h|`` is tested against
+    ``[2^{p-1}, 2^{p+1}]``. Returns ``(e_trunc, reliability_codes)`` with codes
+    unreliable=0 / inflated=1 / clean=2. Points where the ``4h`` stencil did not
+    fit (NaN ``D_4h``) are unreliable.
     """
     p = float(validate_fd_order(fd_order))
     dh = jnp.asarray(d_h)
@@ -131,14 +324,21 @@ def richardson_truncation_and_reliability(
     e_trunc = diff_h_2h / denom
     diff_2h_4h = jnp.abs(d2 - d4)
     r = jnp.where(diff_h_2h > 0.0, diff_2h_4h / diff_h_2h, jnp.nan)
-    lo = 2.0 ** (p - 1.0)
-    hi = 2.0 ** (p + 1.0)
-    finite_all = (
-        jnp.isfinite(dh) & jnp.isfinite(d2) & jnp.isfinite(d4) & jnp.isfinite(r)
-    )
-    reliable = finite_all & (r >= lo) & (r <= hi) & jnp.isfinite(e_trunc)
+    levels_finite = jnp.isfinite(dh) & jnp.isfinite(d2) & jnp.isfinite(d4)
     e_trunc = jnp.where(jnp.isfinite(dh) & jnp.isfinite(d2), e_trunc, jnp.nan)
-    return e_trunc, reliable
+    if window_axes is None:
+        # Default: window over all axes of the field.
+        window_axes = tuple(range(dh.ndim))
+    codes = classify_windowed_reliability(
+        r,
+        fd_order=int(p),
+        levels_finite=levels_finite,
+        window_axes=window_axes,
+        window=window,
+        periodic=periodic,
+        periodic_axes=periodic_axes,
+    )
+    return e_trunc, codes
 
 
 def roundoff_derivative_error_scalar(
@@ -165,11 +365,13 @@ def probe_derivative_channel(
     fd_order: int = DEFAULT_FD_ORDER,
     axis: int = -1,
     periodic: bool = False,
+    window_axes: Optional[Sequence[int]] = None,
 ) -> Tuple[jnp.ndarray, jnp.ndarray, jnp.ndarray]:
     """
-    Return ``(D_h, E_deriv, truncation_reliable)`` for one derivative channel.
+    Return ``(D_h, E_deriv, reliability_codes)`` for one derivative channel.
 
-    ``E_deriv = E_trunc + E_round``.
+    ``E_deriv = E_trunc + E_round``. Reliability uses §1b windowed median along
+    ``window_axes`` (default: the differentiation ``axis`` only).
     """
     order = validate_fd_order(fd_order)
     d_h = strided_diff_uniform(
@@ -199,14 +401,23 @@ def probe_derivative_channel(
         axis=axis,
         periodic=periodic,
     )
-    e_trunc, reliable = richardson_truncation_and_reliability(
-        d_h, d_2h, d_4h, fd_order=order
+    ax = int(axis) % jnp.asarray(field).ndim
+    w_axes = (ax,) if window_axes is None else tuple(window_axes)
+    per_axes = (ax,) if periodic else ()
+    e_trunc, reliability = richardson_truncation_and_reliability(
+        d_h,
+        d_2h,
+        d_4h,
+        fd_order=order,
+        window_axes=w_axes,
+        periodic=periodic,
+        periodic_axes=per_axes,
     )
     e_round = roundoff_derivative_error_scalar(
         field, h, deriv_order=deriv_order, fd_order=order
     )
     e_deriv = e_trunc + e_round
-    return d_h, e_deriv, reliable
+    return d_h, e_deriv, reliability
 
 
 def propagate_quotient_error(
@@ -328,17 +539,21 @@ def _estimate_fourier(
         if use_supplied_time:
             T_t = jnp.asarray(T_t_s)
             e_t = _path_a_channel_error(T_t)
-            rel_t = jnp.ones(T_t.shape, dtype=bool)
+            rel_t = jnp.full(T_t.shape, RELIABILITY_CLEAN, dtype=jnp.int8)
             prov["truncation_probe_time"] = TRUNCATION_PROBE_NONE
         else:
             T_t, e_t, rel_t = probe_derivative_channel(
                 T_a, ht, deriv_order=1, fd_order=order, axis=0, periodic=False
             )
-        value, y = propagate_quotient_error(T_t, T_xx, e_t, e_xx)
+        value, y_raw = propagate_quotient_error(T_t, T_xx, e_t, e_xx)
+        rel = combine_reliability(rel_xx, rel_t)
+        y, trunc = apply_reliability_safety(y_raw, rel)
+        prov.update(reliability_provenance())
         return ImpliedErrorEstimate(
             value=value,
             error_half_width=y,
-            truncation_reliable=rel_xx & rel_t,
+            truncation_reliable=trunc,
+            reliability=rel,
             error_provenance=prov,
         )
 
@@ -349,14 +564,18 @@ def _estimate_fourier(
         return None
     T_t_a = jnp.asarray(T_t)
     T_lap_a = jnp.asarray(T_lap)
-    value, y = propagate_quotient_error(
+    value, y_raw = propagate_quotient_error(
         T_t_a, T_lap_a, _path_a_channel_error(T_t_a), _path_a_channel_error(T_lap_a)
     )
     prov["truncation_probe"] = TRUNCATION_PROBE_NONE
+    rel = jnp.full(jnp.asarray(value).shape, RELIABILITY_CLEAN, dtype=jnp.int8)
+    y, trunc = apply_reliability_safety(y_raw, rel)
+    prov.update(reliability_provenance())
     return ImpliedErrorEstimate(
         value=value,
         error_half_width=y,
-        truncation_reliable=jnp.ones(jnp.asarray(value).shape, dtype=bool),
+        truncation_reliable=trunc,
+        reliability=rel,
         error_provenance=prov,
     )
 
@@ -401,18 +620,22 @@ def _estimate_burgers(
     e_adv = jnp.abs(u_s) * e_x + jnp.abs(u_x) * e_u
     rhs = u_t + adv
     e_rhs = e_t + e_adv
-    value, y = propagate_lsq_scalar_error(
+    value, y_raw = propagate_lsq_scalar_error(
         rhs[..., None], u_xx[..., None], e_rhs[..., None], e_xx[..., None]
     )
+    rel = combine_reliability(rel_x, rel_xx, rel_t)
+    y, trunc = apply_reliability_safety(y_raw, rel)
     return ImpliedErrorEstimate(
         value=value,
         error_half_width=y,
-        truncation_reliable=rel_x & rel_xx & rel_t,
+        truncation_reliable=trunc,
+        reliability=rel,
         error_provenance={
             "truncation_probe": TRUNCATION_PROBE_H2H4H,
             "fd_order": order,
             "dtype_eps": eps,
             "formula": "lsq_richardson_h_2h_plus_roundoff",
+            **reliability_provenance(),
         },
     )
 
@@ -484,8 +707,14 @@ def _estimate_ns_mu(
 
     L0 = _lap_levels(u0)
     L1 = _lap_levels(u1)
-    eL0, rL0 = richardson_truncation_and_reliability(*L0, fd_order=order)
-    eL1, rL1 = richardson_truncation_and_reliability(*L1, fd_order=order)
+    spat = (ax_x, ax_y)
+    per_ax = spat if periodic else ()
+    eL0, rL0 = richardson_truncation_and_reliability(
+        *L0, fd_order=order, window_axes=spat, periodic=periodic, periodic_axes=per_ax
+    )
+    eL1, rL1 = richardson_truncation_and_reliability(
+        *L1, fd_order=order, window_axes=spat, periodic=periodic, periodic_axes=per_ax
+    )
     eL0 = (
         eL0
         + roundoff_derivative_error_scalar(u0, hx, deriv_order=2, fd_order=order)
@@ -501,10 +730,18 @@ def _estimate_ns_mu(
     g0y = _levels(u0, hy, ax_y, 1)
     g1x = _levels(u1, hx, ax_x, 1)
     g1y = _levels(u1, hy, ax_y, 1)
-    eg0x, rg0x = richardson_truncation_and_reliability(*g0x, fd_order=order)
-    eg0y, rg0y = richardson_truncation_and_reliability(*g0y, fd_order=order)
-    eg1x, rg1x = richardson_truncation_and_reliability(*g1x, fd_order=order)
-    eg1y, rg1y = richardson_truncation_and_reliability(*g1y, fd_order=order)
+    eg0x, rg0x = richardson_truncation_and_reliability(
+        *g0x, fd_order=order, window_axes=(ax_x,), periodic=periodic, periodic_axes=(ax_x,) if periodic else ()
+    )
+    eg0y, rg0y = richardson_truncation_and_reliability(
+        *g0y, fd_order=order, window_axes=(ax_y,), periodic=periodic, periodic_axes=(ax_y,) if periodic else ()
+    )
+    eg1x, rg1x = richardson_truncation_and_reliability(
+        *g1x, fd_order=order, window_axes=(ax_x,), periodic=periodic, periodic_axes=(ax_x,) if periodic else ()
+    )
+    eg1y, rg1y = richardson_truncation_and_reliability(
+        *g1y, fd_order=order, window_axes=(ax_y,), periodic=periodic, periodic_axes=(ax_y,) if periodic else ()
+    )
     eg0x = eg0x + roundoff_derivative_error_scalar(u0, hx, deriv_order=1, fd_order=order)
     eg0y = eg0y + roundoff_derivative_error_scalar(u0, hy, deriv_order=1, fd_order=order)
     eg1x = eg1x + roundoff_derivative_error_scalar(u1, hx, deriv_order=1, fd_order=order)
@@ -512,8 +749,12 @@ def _estimate_ns_mu(
 
     px = _levels(p_a, hx, ax_x, 1)
     py = _levels(p_a, hy, ax_y, 1)
-    epx, rpx = richardson_truncation_and_reliability(*px, fd_order=order)
-    epy, rpy = richardson_truncation_and_reliability(*py, fd_order=order)
+    epx, rpx = richardson_truncation_and_reliability(
+        *px, fd_order=order, window_axes=(ax_x,), periodic=periodic, periodic_axes=(ax_x,) if periodic else ()
+    )
+    epy, rpy = richardson_truncation_and_reliability(
+        *py, fd_order=order, window_axes=(ax_y,), periodic=periodic, periodic_axes=(ax_y,) if periodic else ()
+    )
     epx = epx + roundoff_derivative_error_scalar(p_a, hx, deriv_order=1, fd_order=order)
     epy = epy + roundoff_derivative_error_scalar(p_a, hy, deriv_order=1, fd_order=order)
 
@@ -537,11 +778,11 @@ def _estimate_ns_mu(
             ],
             axis=-1,
         )
-        reliable_adv = rg0x & rg0y & rg1x & rg1y
+        reliable_adv = combine_reliability(rg0x, rg0y, rg1x, rg1y)
     else:
         adv = jnp.zeros_like(u_t)
         e_adv = jnp.zeros_like(u_t)
-        reliable_adv = jnp.ones(u0.shape, dtype=bool)
+        reliable_adv = jnp.full(u0.shape, RELIABILITY_CLEAN, dtype=jnp.int8)
 
     rhs = u_t + adv + jnp.stack([px[0], py[0]], axis=-1)
     e_rhs = e_ut + e_adv + jnp.stack([epx, epy], axis=-1)
@@ -559,18 +800,21 @@ def _estimate_ns_mu(
     Lref = constants.get("L", state.get("L", 1.0))
     scale = float(rho) * float(U) * float(Lref)
     value = value_star * scale
-    y = y_star * abs(scale)
-    reliable = rL0 & rL1 & rpx & rpy & reliable_adv
+    y_raw = y_star * abs(scale)
+    rel = combine_reliability(rL0, rL1, rpx, rpy, reliable_adv)
+    y, trunc = apply_reliability_safety(y_raw, rel)
     return ImpliedErrorEstimate(
         value=value,
         error_half_width=y,
-        truncation_reliable=reliable,
+        truncation_reliable=trunc,
+        reliability=rel,
         error_provenance={
             "truncation_probe": TRUNCATION_PROBE_H2H4H,
             "fd_order": order,
             "dtype_eps": dtype_machine_eps(u_a.dtype),
             "formula": "lsq_richardson_h_2h_plus_roundoff",
             "truncation_probe_time": TRUNCATION_PROBE_NONE,
+            **reliability_provenance(),
         },
     )
 
@@ -657,15 +901,19 @@ def _estimate_quotient_path_a(
         return None
     v = jnp.asarray(val)
     y = _path_a_channel_error(v)
+    rel = jnp.full(v.shape, RELIABILITY_CLEAN, dtype=jnp.int8)
+    y_s, trunc = apply_reliability_safety(y, rel)
     return ImpliedErrorEstimate(
         value=v,
-        error_half_width=y,
-        truncation_reliable=jnp.ones(v.shape, dtype=bool),
+        error_half_width=y_s,
+        truncation_reliable=trunc,
+        reliability=rel,
         error_provenance={
             "truncation_probe": TRUNCATION_PROBE_NONE,
             "fd_order": int(fd_order),
             "dtype_eps": dtype_machine_eps(v.dtype),
             "formula": "path_a_float_noise",
+            **reliability_provenance(),
         },
     )
 
@@ -678,6 +926,8 @@ def attach_implied_error_meta(
     out = dict(meta)
     out["error_half_width"] = estimate.error_half_width
     out["truncation_reliable"] = estimate.truncation_reliable
+    if estimate.reliability is not None:
+        out["reliability"] = estimate.reliability
     out["error_provenance"] = dict(estimate.error_provenance)
     return out
 
@@ -692,7 +942,7 @@ def enrich_implied_debug_with_error_estimates(
     periodic: bool = False,
 ) -> Dict[str, Any]:
     """
-    Attach ``error_half_width`` / ``truncation_reliable`` / ``error_provenance`` to a
+    Attach ``error_half_width`` / ``reliability`` / ``truncation_reliable`` / ``error_provenance`` to a
     closure debug dict when a law name is known.
     """
     if not law_name:
@@ -709,5 +959,7 @@ def enrich_implied_debug_with_error_estimates(
     out = dict(debug)
     out["error_half_width"] = est.error_half_width
     out["truncation_reliable"] = est.truncation_reliable
+    if est.reliability is not None:
+        out["reliability"] = est.reliability
     out["error_provenance"] = dict(est.error_provenance)
     return out
