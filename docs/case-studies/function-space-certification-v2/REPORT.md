@@ -2,7 +2,7 @@
 
 Cross-check of open-source Moju (`moju==2.5.0` from PyPI) against the open-source certifier of Hsiang, George, Anandkumar, *Function-Space Certification for Neural Operators*, arXiv:2611.09038 (2026); code https://github.com/neuraloperator/function-space-certification-no. Moju is a sampled admissibility audit of outputs a surrogate produces; the paper gives formal worst-case bounds. Moju is a practical complement, never “certification.” Rules were frozen in `PLAN.md` before comparison runs.
 
-**Summary.** Moju’s implied ν agrees with the certified values (median relative difference about `5×10⁻⁵` on `1024×256`, 99.9% of stored identifiable points within 10%); there are **no** false-identifiable points. Under the pre-registered rule (iii) (certified interval intersects `[0, 0.02]`, `δ = 0.01`), the certificate confirms **real departures** from the declared viscosity — including negative implied viscosity — so Moju’s overall **Non-Admissible** tier is consistent with the certificate, not an artifact of Moju alone. Coarse grids are inaccurate; Moju is over-cautious at about half the points. Limits: one 1D Burgers model; interval arithmetic is conservative (enclosures combined without correlation); finite-difference second derivatives become float64 roundoff-limited above about `N = 1 024` (Moju issue #46). Helmholtz residual certificate recorded; Burgers paper residual at `(16384, 4096)` not completed within the four-hour CPU budget; implied-ν enclosures use a `DerivativeField` at `(64, 32)`.
+**Summary.** Moju’s implied ν agrees with the certified values (median relative difference about `5×10⁻⁵` on `1024×256`, 99.9% of stored identifiable points within 10%); no false-identifiable points, although this test was not exercised: the certificate was bounded at every point on every grid, so there was no point where Moju could have been falsely confident. Under the pre-registered rule (iii) (certified interval intersects `[0, 0.02]`, `δ = 0.01`), the certificate confirms **real departures** from the declared viscosity — including negative implied viscosity — so Moju’s overall **Non-Admissible** tier is consistent with the certificate, not an artifact of Moju alone. Coarse grids are inaccurate; Moju is over-cautious at about half the points. Limits: one 1D Burgers model; interval arithmetic is conservative (enclosures combined without correlation); finite-difference second derivatives become float64 roundoff-limited above about `N = 1 024` (Moju issue #46). Burgers paper residual at `(16384, 4096)` not completed within the four-hour CPU budget; implied-ν enclosures use a `DerivativeField` at `(64, 32)`.
 
 **Lessons.** Allowances should have been stated relative to `ν` and per point, not as a single absolute bound.
 
@@ -15,8 +15,6 @@ See `environment.md` and `pip-freeze.txt`. Moju 2.5.0 from PyPI. Certifier commi
 | Checkpoint | SHA-256 |
 | --- | --- |
 | `burgers_1d/solution.pt` | `9cae654da9f939836d5848dd4b898e161602fe4ed3bb67335d2d769d11061e58` |
-| `poisson_1d/solution.pt` | `8e9f90701bbba22f3677955185389d34befcc9a72e7650df8ab8d242bc1d02d6` |
-| `helmholtz_1d/solution.pt` | `8d5b1d63b6d6b72f90b9e3f967236093077799f2ac0fd86ba397a85358ea41b1` |
 
 ---
 
@@ -140,32 +138,9 @@ Same figure: `figures/burgers_implied_nu_identifiability.pdf`, `.svg`, and `.png
 
 ---
 
-## Numerical foundation: residual certificates
+## Limitation: Burgers paper residual
 
-Certificates recomputed with the authors’ released code (paper quadrature `2^25` for Poisson and Helmholtz).
-
-| Case | `L^∞` interval | `L^2` upper | seconds |
-| --- | --- | --- | ---: |
-| Poisson | `[0.11043074156049443, 0.1104413443254636]` | `0.055146223677556644` | 176 |
-| Helmholtz | `[0.282685352238696, 0.28327280934501864]` | `0.11764573584984712` | 176 |
-
-Published table values remain four-significant-figure roundings and are not used as interval anchors.
-
-### Poisson Moju residual (`results/poisson_foundation.json`)
-
-Point values at quadrature `2^16` (deviation). Spectral reference and Moju order-4 FD, `periodic=False`, `boundary_closure="matching"`.
-
-| N | Spectral `L^∞` | Inside cert. interval | Moju `L^∞` | Moju tier |
-| ---: | ---: | --- | ---: | --- |
-| 64 | 0.10997384961171824 | no (below) | 0.10999624086542426 | High |
-| 256 | 0.11041747363050403 | no (below) | 0.11041765932085768 | High |
-| 1024 | 0.11043603533638618 | **yes** | 0.11043604265581619 | High |
-
-Exact `L^2` ≤ certified `L^2` upper at every listed N. Resolution consistency: Poisson overall tier stable at High Admissibility. Burgers implied-ν tier stable at Non-Admissible.
-
-### Burgers paper residual
-
-Not completed: paper grid `(16384, 4096)` exceeds the four-hour CPU budget on this machine. Derivative-field certificates for implied ν used `(64, 32)` as recorded in `PLAN.md`.
+Not completed: the paper residual grid `(16384, 4096)` exceeds the four-hour CPU budget on this machine. Derivative-field certificates for implied ν used `(64, 32)` as recorded in `PLAN.md`.
 
 ---
 

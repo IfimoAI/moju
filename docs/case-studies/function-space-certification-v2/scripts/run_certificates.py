@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Recompute certificates with the authors' released code (anchors only)."""
+"""Certify the Burgers DerivativeField used for implied-ν intervals."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import math
 import time
 
 import torch
@@ -18,12 +17,8 @@ from common import (
     BURGERS_VISCOSITY,
     CERT_COMMIT,
     CERT_ROOT,
-    HELMHOLTZ_KAPPA,
-    HELMHOLTZ_SHA,
-    POISSON_SHA,
     RESULTS,
     burgers_initial,
-    forcing_1d,
     require_sha,
     write_json,
 )
@@ -31,82 +26,13 @@ from common import (
 from lean_no.certify import certify
 from lean_no.domain import FourierGrid
 from lean_no.methods import Method
-from lean_no.models import load_fno, pick_device, restore_fno
-from lean_no.quantities import Residual
-from lean_no.quantities.residual import residual_bound
+from lean_no.models import pick_device, restore_fno
 from lean_no.runtime import Timer
 
 
 def _device() -> torch.device:
     device = pick_device()
     return torch.device("cpu") if device.type == "mps" else device
-
-
-def poisson_residual() -> dict:
-    path = CERT_ROOT / "models/poisson_1d/solution.pt"
-    require_sha(path, POISSON_SHA)
-    device = _device()
-    model = load_fno(str(path), device=device).requires_grad_(False)
-    with Timer(device) as timing:
-        field = certify(
-            model=model,
-            grid=FourierGrid((2**25,), dtype=torch.float64),
-            inputs=forcing_1d,
-            moment_order=16,
-            derivatives=2,
-            method=Method("ibp", "gaussian"),
-        )
-        certificate = residual_bound(field, Residual("poisson"), chunk_size=65536)
-    summary = dict(
-        **certificate.bounds.report(),
-        case="poisson_1d",
-        checkpoint="models/poisson_1d/solution.pt",
-        checkpoint_sha256=POISSON_SHA,
-        cert_commit=CERT_COMMIT,
-        resolution=list(field.grid.resolution),
-        dtype=str(field.grid.dtype),
-        roundoff_enclosed=False,
-        seconds=timing.seconds,
-        peak_gib=timing.peak_bytes / 2**30,
-    )
-    write_json(RESULTS / "poisson_residual.json", summary)
-    return summary
-
-
-def helmholtz_residual() -> dict:
-    path = CERT_ROOT / "models/helmholtz_1d/solution.pt"
-    require_sha(path, HELMHOLTZ_SHA)
-    device = _device()
-    model = load_fno(str(path), device=device).requires_grad_(False)
-    with Timer(device) as timing:
-        field = certify(
-            model=model,
-            grid=FourierGrid((2**25,), dtype=torch.float64),
-            inputs=forcing_1d,
-            moment_order=16,
-            derivatives=2,
-            method=Method("ibp", "gaussian"),
-        )
-        certificate = residual_bound(
-            field,
-            Residual("helmholtz", HELMHOLTZ_KAPPA),
-            chunk_size=65536,
-        )
-    summary = dict(
-        **certificate.bounds.report(),
-        case="helmholtz_1d",
-        kappa=HELMHOLTZ_KAPPA,
-        checkpoint="models/helmholtz_1d/solution.pt",
-        checkpoint_sha256=HELMHOLTZ_SHA,
-        cert_commit=CERT_COMMIT,
-        resolution=list(field.grid.resolution),
-        dtype=str(field.grid.dtype),
-        roundoff_enclosed=False,
-        seconds=timing.seconds,
-        peak_gib=timing.peak_bytes / 2**30,
-    )
-    write_json(RESULTS / "helmholtz_residual.json", summary)
-    return summary
 
 
 def burgers_derivative_field() -> dict:
@@ -180,26 +106,16 @@ def burgers_derivative_field() -> dict:
         "probe": probe,
     }
     write_json(RESULTS / "burgers_derivative_field.json", summary)
-    # Keep the live field only in-process; callers rebuild with the same settings.
     return summary
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "case",
-        choices=("poisson", "helmholtz", "burgers-field", "all-foundation"),
-    )
+    parser.add_argument("case", choices=("burgers-field",), nargs="?", default="burgers-field")
     args = parser.parse_args()
-    if args.case == "poisson":
-        print(json.dumps(poisson_residual(), indent=2), flush=True)
-    elif args.case == "helmholtz":
-        print(json.dumps(helmholtz_residual(), indent=2), flush=True)
-    elif args.case == "burgers-field":
-        print(json.dumps(burgers_derivative_field(), indent=2), flush=True)
-    else:
-        for fn in (poisson_residual, helmholtz_residual, burgers_derivative_field):
-            print(json.dumps(fn(), indent=2), flush=True)
+    if args.case != "burgers-field":
+        raise SystemExit(f"unsupported case: {args.case}")
+    print(json.dumps(burgers_derivative_field(), indent=2), flush=True)
 
 
 if __name__ == "__main__":

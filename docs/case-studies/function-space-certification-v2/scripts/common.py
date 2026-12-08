@@ -23,8 +23,6 @@ os.chdir(CERT_ROOT)
 if str(CERT_ROOT) not in sys.path:
     sys.path.insert(0, str(CERT_ROOT))
 
-POISSON_SHA = "8e9f90701bbba22f3677955185389d34befcc9a72e7650df8ab8d242bc1d02d6"
-HELMHOLTZ_SHA = "8d5b1d63b6d6b72f90b9e3f967236093077799f2ac0fd86ba397a85358ea41b1"
 BURGERS_SHA = "9cae654da9f939836d5848dd4b898e161602fe4ed3bb67335d2d769d11061e58"
 CERT_COMMIT = "37e934e27391857f101d8ea3e202fd6576a08db9"
 
@@ -40,8 +38,6 @@ BURGERS_MOJU_GRIDS = (
     (256, 128),
     (1024, 256),
 )
-
-HELMHOLTZ_KAPPA = math.sqrt((8 * math.pi) ** 2 - 0.02)
 
 
 def write_json(path: Path, payload: dict) -> None:
