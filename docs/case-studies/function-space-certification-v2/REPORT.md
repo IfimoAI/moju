@@ -2,7 +2,9 @@
 
 Cross-check of open-source Moju (`moju==2.5.0` from PyPI) against the open-source certifier of Hsiang, George, Anandkumar, *Function-Space Certification for Neural Operators*, arXiv:2611.09038 (2026); code https://github.com/neuraloperator/function-space-certification-no. Moju is a sampled admissibility audit of outputs a surrogate produces; the paper gives formal worst-case bounds. Moju is a practical complement, never “certification.” Rules were frozen in `PLAN.md` before comparison runs.
 
-**Summary.** On the released 1D Burgers model, Moju’s overall implied-ν tier is **Non-Admissible** at every planned grid. Under the pre-registered rule (iii), the certificate **supports** that verdict: at every identifiable point on every grid, the certified implied-ν interval **excludes** the declared `ν = 0.01` (includes it at **0** points). Containment (rule i) **fails on the usual coarse grids** `16×17` and `64×64` because the frozen FD allowance is uncontrolled there (`fraction_contained` recorded as `0`); it **passes** on `256×128` and `1024×256` (`fraction_contained = 1` after allowance). Identifiability (rule ii): **no** false-identifiable points; about half the nodes are over-cautious relative to the unboundedness test. Limits: one 1D Burgers model; interval arithmetic is conservative (enclosures combined without correlation); finite-difference second derivatives become float64 roundoff-limited above about `N = 1 024` (Moju issue #46). Helmholtz residual certificate recorded; Burgers paper residual at `(16384, 4096)` not completed within the four-hour CPU budget; implied-ν enclosures use a `DerivativeField` at `(64, 32)`.
+**Summary.** Moju’s implied ν agrees with the certified values (median relative difference about `5×10⁻⁵` on `1024×256`, 99.9% of stored identifiable points within 10%); there are **no** false-identifiable points. Under the pre-registered rule (iii) (certified interval intersects `[0, 0.02]`, `δ = 0.01`), the certificate confirms **real departures** from the declared viscosity — including negative implied viscosity — so Moju’s overall **Non-Admissible** tier is consistent with the certificate, not an artifact of Moju alone. Coarse grids are inaccurate; Moju is over-cautious at about half the points. Limits: one 1D Burgers model; interval arithmetic is conservative (enclosures combined without correlation); finite-difference second derivatives become float64 roundoff-limited above about `N = 1 024` (Moju issue #46). Helmholtz residual certificate recorded; Burgers paper residual at `(16384, 4096)` not completed within the four-hour CPU budget; implied-ν enclosures use a `DerivativeField` at `(64, 32)`.
+
+**Lessons.** Allowances should have been stated relative to `ν` and per point, not as a single absolute bound.
 
 ---
 
@@ -30,29 +32,38 @@ At each node, `ν_cert ∈ (u_t + u·u_x) / u_xx` by interval arithmetic on encl
 
 ### Allowances
 
-Frozen in `results/allowances.json` from Cole–Hopf norms on `1024×256` before Moju interpretation. Quotient propagation is uncontrolled (`null`) at `16×17` and `64×64`; finite at `256×128` (`≈12.55`) and `1024×256` (`≈0.767`).
+Frozen in `results/allowances.json` from Cole–Hopf norms on `1024×256` before Moju interpretation. Quotient propagation is uncontrolled (`null`) at `16×17` and `64×64`; finite absolute allowances at `256×128` (`≈12.55`) and `1024×256` (`≈0.767`).
 
 ### Results (`results/burgers_implied.json`)
 
-Containment and excess are the recorded comparison values (unchanged). Counts of whether the certified interval contains the point `ν = 0.01`, and width/distance distributions, are report descriptives in `results/report_descriptives.json` (same method; not a rule change).
+Recorded comparison values are unchanged. Accuracy statistics below for Figure 2 use the **stored** arrays (full field for `16×17` and `64×64`; subsampled for the two finer grids). Negative-ν fractions are on all identifiable points of each planned grid.
 
-| Grid | Identifiable | Contained (w/ allowance) | Worst excess | Allowance | False-ID | Over-cautious | Includes ν=0.01 | Excludes ν=0.01 | Moju tier |
+| Grid | Identifiable | Contained (w/ allowance) | Worst excess | Allowance | False-ID | Over-cautious | Band compatible | Band excludes | Moju tier |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 16×17 (usual) | 131/272 | **0 (fail; allowance uncontrolled)** | 1.098 | null | 0 | 141 | 0 | 131 | Non-Admissible |
-| 64×64 | 1910/4096 | **0 (fail; allowance uncontrolled)** | 0.962 | null | 0 | 2186 | 0 | 1910 | Non-Admissible |
-| 256×128 | 15567/32768 | **1.0** | 0.114 | 12.55 | 0 | 17201 | 0 | 15567 | Non-Admissible |
-| 1024×256 | 124329/262144 | **1.0** | 0.017 | 0.767 | 0 | 137815 | 0 | 124329 | Non-Admissible |
+| 16×17 (usual) | 131/272 | **0 (fail; allowance uncontrolled)** | 1.098 | null | 0 | 141 | 111 | 20 | Non-Admissible |
+| 64×64 | 1910/4096 | **0 (fail; allowance uncontrolled)** | 0.962 | null | 0 | 2186 | 1520 | 390 | Non-Admissible |
+| 256×128 | 15567/32768 | **1.0** | 0.114 | 12.55 | 0 | 17201 | 12109 | 3458 | Non-Admissible |
+| 1024×256 | 124329/262144 | **1.0** | 0.017 | 0.767 | 0 | 137815 | 96625 | 27704 | Non-Admissible |
 
 **(i) Containment.** Every planned grid, including Moju’s usual coarse grid `16×17`:
 
-| Grid | Fraction contained | Worst excess |
-| --- | ---: | ---: |
-| 16×17 | 0 (allowance uncontrolled) | 1.097716239604833 |
-| 64×64 | 0 (allowance uncontrolled) | 0.9624761262447665 |
-| 256×128 | 1.0 | 0.11373502554821396 |
-| 1024×256 | 1.0 | 0.016796821187156197 |
+| Grid | Fraction contained | Worst excess | Worst excess / ν |
+| --- | ---: | ---: | ---: |
+| 16×17 | 0 (allowance uncontrolled) | 1.097716239604833 | ~110× |
+| 64×64 | 0 (allowance uncontrolled) | 0.9624761262447665 | ~96× |
+| 256×128 | 1.0 | 0.11373502554821396 | **11.4×** |
+| 1024×256 | 1.0 | 0.016796821187156197 | **1.7×** |
 
-The two coarsest grids **fail** the containment check under the frozen allowance (quotient propagation uncontrolled). The two finer grids pass with every identifiable Moju ν̃ inside the certified interval after allowance. Raw worst excess shrinks with refinement.
+The frozen allowances on the two finer grids are **absolute** (`≈12.55` at `256×128` and `≈0.767` at `1024×256`) against declared `ν = 0.01`. Those absolute bounds are larger than the raw worst excesses, so the recorded containment **passes** (`fraction_contained = 1`) do **not** discriminate: the test would pass for any Moju ν̃ that far from the certified interval. The recorded result stands; describe it as a non-discriminating pass under absolute allowances. Raw worst excess relative to `ν` is about **11.4×** (`256×128`) and **1.7×** (`1024×256`). The two coarsest grids **fail** because the allowance is uncontrolled there (`fraction_contained` recorded as `0`).
+
+Descriptive accuracy (Figure 2; relative difference `|ν̃ − ν_cert,mid| / |ν_cert,mid|` on stored identifiable points):
+
+| Grid | Points (stored) | Median | 90th percentile | Fraction within 10% |
+| --- | ---: | ---: | ---: | ---: |
+| 16×17 | 131 (full) | 0.897 | 11.5 | 8.4% |
+| 64×64 | 1910 (full) | 0.0251 | 0.142 | 84.1% |
+| 256×128 | 7802 (subsample) | `8.42×10⁻⁴` | 0.0108 | 98.7% |
+| 1024×256 | 7760 (subsample) | `5.15×10⁻⁵` | `6.60×10⁻⁴` | 99.9% |
 
 **(ii) Identifiability.** No false-identifiable points. The certificate never went unbounded on these samples, so Moju’s not-identifiable set is entirely **over-cautious** relative to the unboundedness test (about 52% of nodes). A merely wide finite certified interval was not treated as unidentifiable.
 
@@ -67,18 +78,38 @@ Descriptive only (rule (ii) result above stands): certified interval width relat
 
 Over-cautious medians are about an order of magnitude wider than identifiable medians; both remain ≪ 1 relative to `ν = 0.01` at the median. Over-cautious tails are heavier (max relative width up to ~10¹–10⁴ on fine grids from near-singular denominators that still do not contain zero).
 
-**(iii) Verdict.** Moju’s overall tier is Non-Admissible on every grid. At identifiable points with a finite certified interval:
+**(iii) Verdict (pre-registered).** Moju’s overall tier is **Non-Admissible** on every grid. The pre-registered test is whether the certified implied-ν interval intersects `[0, 0.02]` (`δ = 0.01` around declared `ν = 0.01`). Recorded counts on identifiable points (`n_cert_hits_declared_band` = compatible; `n_cert_excludes_declared` = excludes the band):
 
-| Grid | Includes declared ν = 0.01 | Excludes declared ν = 0.01 |
+| Grid | Compatible (intersects `[0, 0.02]`) | Fraction | Excludes `[0, 0.02]` | Fraction |
+| --- | ---: | ---: | ---: | ---: |
+| 16×17 | 111 | 84.7% | 20 | 15.3% |
+| 64×64 | 1520 | 79.6% | 390 | 20.4% |
+| 256×128 | 12109 | 77.8% | 3458 | 22.2% |
+| 1024×256 | 96625 | 77.7% | 27704 | 22.3% |
+
+On the finest grid, about **78%** of identifiable certified intervals still meet the ±100% band, while about **22%** exclude it entirely. That excluding share is a certified constitutive departure from the declared viscosity, so Moju’s **Non-Admissible** overall verdict is **supported** by the certificate: the departures are real, not a Moju-only artifact. The majority of points remaining band-compatible does not overturn Non-Admissible; the pre-registered check asks whether the certificate allows consistency with Moju’s scored deviation, and here a substantial identifiable set is incompatible with the declared band.
+
+Among identifiable points, the fraction with **negative** implied ν:
+
+| Grid | Moju `ν̃ < 0` | Fraction | Certified interval entirely `< 0` | Fraction |
+| --- | ---: | ---: | ---: | ---: |
+| 16×17 | 21 | 16.0% | 11 | 8.4% |
+| 64×64 | 233 | 12.2% | 226 | 11.8% |
+| 256×128 | 2010 | 12.9% | 2011 | 12.9% |
+| 1024×256 | 16010 | 12.9% | 16010 | 12.9% |
+
+Negative implied viscosity is therefore a shared Moju–certificate feature on a non-negligible identifiable set (~13% on the fine grids).
+
+Descriptive only (not the rule (iii) result): whether the certified interval contains the exact point `ν = 0.01`.
+
+| Grid | Contains `0.01` | Excludes `0.01` |
 | --- | ---: | ---: |
 | 16×17 | 0 | 131 |
 | 64×64 | 0 | 1910 |
 | 256×128 | 0 | 15567 |
 | 1024×256 | 0 | 124329 |
 
-Under the pre-registered rule (iii), the certificate **supports** Moju’s Non-Admissible verdict: it never places `0.01` inside the implied-ν interval at an identifiable node, so it does not contradict Non-Admissible and is not inconclusive on that pointwise test.
-
-Relative distance of the certified interval from `0.01` (0 if `0.01` lies in the interval; otherwise the gap divided by `0.01`), on identifiable points:
+Relative distance of the certified interval from `0.01` (0 if `0.01` lies in the interval; otherwise the gap divided by `0.01`), on identifiable points (`results/report_descriptives.json`):
 
 | Grid | Median | p75 | p95 | Mean |
 | --- | ---: | ---: | ---: | ---: |
@@ -87,13 +118,25 @@ Relative distance of the certified interval from `0.01` (0 if `0.01` lies in the
 | 256×128 | 0.095 | 0.632 | 7.37 | 1.50 |
 | 1024×256 | 0.096 | 0.631 | 7.29 | 1.49 |
 
-Median relative gap is about `0.09–0.13` (roughly 9–13% of declared ν). The upper tail is long (p95 of order 5–7). For context only, the pre-registered ±100% band `[0, 0.02]` is still intersected at many identifiable nodes (recorded `n_cert_hits_declared_band`); that band test is coarser than containing the point `0.01` and does not weaken the support for Non-Admissible above.
+### Figures
 
-### Figure
+**Figure 1.** Relative deviation from declared `ν = 0.01` at the `1024×256` **stored subsample** (every 8th `x`-node, every 2nd `t`-node). Grey = Moju not identifiable; colour = relative deviation on a symmetric-log scale. Panel (a) Moju; panel (b) certified midpoint.
 
 ![Burgers implied ν](figures/burgers_implied_nu.png)
 
-Panel (a) Moju ν̃ on identifiable nodes (`256×128` subsample). Panel (b) certified interval width. Panel (c) Moju identifiable mask. Same figure: `figures/burgers_implied_nu.pdf`, `.svg`, and `.png` at 300 dpi.
+Same figure: `figures/burgers_implied_nu.pdf`, `.svg`, and `.png` at 300 dpi.
+
+**Figure 2.** Moju vs certified implied ν on identifiable points. Points are the **stored** arrays: full grids for `16×17` and `64×64`; stored subsamples for `256×128` and `1024×256`. Panel (a) scatter of relative deviations; panel (b) median and 90th-percentile relative difference from the certified midpoint, with fraction within 10%.
+
+![Burgers implied ν accuracy](figures/burgers_implied_nu_accuracy.png)
+
+Same figure: `figures/burgers_implied_nu_accuracy.pdf`, `.svg`, and `.png` at 300 dpi.
+
+**Figure 3.** Certified interval width at identifiable vs over-cautious points on the `1024×256` **stored subsample**.
+
+![Burgers implied ν identifiability](figures/burgers_implied_nu_identifiability.png)
+
+Same figure: `figures/burgers_implied_nu_identifiability.pdf`, `.svg`, and `.png` at 300 dpi.
 
 ---
 
