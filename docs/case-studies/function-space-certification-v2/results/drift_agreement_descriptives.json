@@ -1,0 +1,53 @@
+{
+  "note": "Descriptive only; does not change PLAN rules or recorded results.",
+  "declared_nu": 0.01,
+  "threshold_confusion": 0.1,
+  "grids": {
+    "256x128": {
+      "n_points": 7802,
+      "spearman_like_rank_corr": 0.9951639711873895,
+      "same_direction_fraction": 0.9930786977698026,
+      "at_10pct": {
+        "tp": 3813,
+        "tn": 3929,
+        "fp": 29,
+        "fn": 31,
+        "agreement": 0.9923096641886696,
+        "kappa": 0.9846159286330525,
+        "n": 7802
+      },
+      "at_100pct": {
+        "tp": 1722,
+        "tn": 6067,
+        "fp": 5,
+        "fn": 8,
+        "agreement": 0.9983337605742117,
+        "kappa": 0.9951692919644959,
+        "n": 7802
+      }
+    },
+    "1024x256": {
+      "n_points": 7760,
+      "spearman_like_rank_corr": 0.9989167001668655,
+      "same_direction_fraction": 0.998840206185567,
+      "at_10pct": {
+        "tp": 3798,
+        "tn": 3955,
+        "fp": 2,
+        "fn": 5,
+        "agreement": 0.9990979381443299,
+        "kappa": 0.9981951377702641,
+        "n": 7760
+      },
+      "at_100pct": {
+        "tp": 1698,
+        "tn": 6061,
+        "fp": 0,
+        "fn": 1,
+        "agreement": 0.9998711340206186,
+        "kappa": 0.9996231347842903,
+        "n": 7760
+      }
+    }
+  }
+}
