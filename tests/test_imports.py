@@ -122,6 +122,8 @@ def test_monitor_module_has_all():
         "percentile_tail_adequacy",
         "validate_region_min_points",
         "ImpliedPropertyResult",
+        "ImpliedErrorEstimate",
+        "estimate_implied_error",
         "merge_law_implied_audit_specs",
         "merge_fragment_law_implied_audit_specs",
         "MODEL_DERIVED_REGISTRY",
