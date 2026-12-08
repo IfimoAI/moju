@@ -25,7 +25,7 @@ from common import (
     RESULTS,
     burgers_initial,
     require_sha,
-    write_json,
+    write_json_allowing_null,
 )
 
 from lean_no.certify import certify
@@ -301,7 +301,7 @@ def main() -> None:
     for nx, nt in BURGERS_MOJU_GRIDS:
         print(f"grid {nx}x{nt}", flush=True)
         grids.append(evaluate_grid(field, nx, nt, allowances))
-        write_json(
+        write_json_allowing_null(
             RESULTS / "burgers_implied.json",
             {
                 "stage": "burgers_implied_viscosity",
