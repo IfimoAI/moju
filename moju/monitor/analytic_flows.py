@@ -1,8 +1,8 @@
 """
 Exact incompressible Navier–Stokes solutions for derivative / residual diagnostics.
 
-Generic analytic fields only (Taylor–Green vortex, Kovasznay flow). No application-domain
-or solver-specific naming.
+Generic analytic fields (Taylor–Green, Kovasznay, Cole–Hopf Burgers, Fourier heat).
+No application-domain or solver-specific naming.
 """
 
 from __future__ import annotations
@@ -252,3 +252,95 @@ def taylor_couette_2d(
         "A": A,
         "B": B,
     }
+
+
+def cole_hopf_burgers_1d(
+    x: Any,
+    t: Any,
+    *,
+    nu: float = 0.01,
+    kappa: float = 2.0 * float(jnp.pi),
+    a0: float = 2.0,
+) -> Dict[str, Any]:
+    """
+    1D viscous Burgers exact solution via Cole–Hopf at kinematic viscosity ``nu``.
+
+    With heat kernel mode ``φ = a0 + exp(-κ² ν t) cos(κ x)`` (``a0 > 1`` so ``φ > 0``),
+
+        u = -2 ν (∂_x φ) / φ
+
+    satisfies ``u_t + u u_x = ν u_xx``. Returns ``u`` shaped for Burgers state maps
+    (last axis size 1) plus exact derivatives used by implied-ν diagnostics.
+    """
+    x = jnp.asarray(x)
+    t = jnp.asarray(t)
+    nu_f = float(nu)
+    k = float(kappa)
+    a0_f = float(a0)
+    if a0_f <= 1.0:
+        raise ValueError("cole_hopf_burgers_1d: require a0 > 1 so φ stays positive")
+    decay = jnp.exp(-(k**2) * nu_f * t)
+    phi = a0_f + decay * jnp.cos(k * x)
+    phi_x = -k * decay * jnp.sin(k * x)
+    phi_xx = -(k**2) * decay * jnp.cos(k * x)
+    phi_t = -(k**2) * nu_f * decay * jnp.cos(k * x)
+    u_s = -2.0 * nu_f * phi_x / phi
+    # Exact derivatives from Cole–Hopf / quotient rule
+    u_x = -2.0 * nu_f * (phi_xx * phi - phi_x**2) / (phi**2)
+    # u_t from differentiating u = -2ν φ_x/φ in t
+    phi_xt = (k**3) * nu_f * decay * jnp.sin(k * x)
+    u_t = -2.0 * nu_f * (phi_xt * phi - phi_x * phi_t) / (phi**2)
+    # u_xx from differentiating u_x
+    # Quotient: (φ_xx φ - φ_x²)/φ² ; derivative via product/quotient
+    num = phi_xx * phi - phi_x**2
+    # φ_xxx = k³ decay sin(κx)
+    phi_xxx = (k**3) * decay * jnp.sin(k * x)
+    num_x = phi_xxx * phi + phi_xx * phi_x - 2.0 * phi_x * phi_xx
+    u_xx = -2.0 * nu_f * (num_x * phi**2 - num * 2.0 * phi * phi_x) / (phi**4)
+    u = u_s[..., None]
+    u_t_a = u_t[..., None]
+    u_grad = u_x[..., None, None]  # [..., i=1, j=1]
+    u_lap = u_xx[..., None]
+    return {
+        "u": u,
+        "u_t": u_t_a,
+        "u_grad": u_grad,
+        "u_laplacian": u_lap,
+        "nu": nu_f,
+        "phi": phi,
+        "kappa": k,
+        "a0": a0_f,
+    }
+
+
+def fourier_heat_1d(
+    x: Any,
+    t: Any,
+    *,
+    alpha: float = 0.01,
+    kappa: float = float(jnp.pi),
+) -> Dict[str, Any]:
+    """
+    1D heat equation exact mode ``T = exp(-κ² α t) sin(κ x)`` with diffusivity ``alpha``.
+
+    Satisfies ``T_t = alpha T_xx``. Returns fields for Fourier implied-α audits.
+    """
+    x = jnp.asarray(x)
+    t = jnp.asarray(t)
+    a = float(alpha)
+    k = float(kappa)
+    decay = jnp.exp(-(k**2) * a * t)
+    T = decay * jnp.sin(k * x)
+    T_t = (-(k**2) * a) * decay * jnp.sin(k * x)
+    T_x = k * decay * jnp.cos(k * x)
+    T_xx = -(k**2) * decay * jnp.sin(k * x)
+    return {
+        "T": T,
+        "T_t": T_t,
+        "T_x": T_x,
+        "T_laplacian": T_xx,
+        "T_xx": T_xx,
+        "alpha": a,
+        "kappa": k,
+    }
+

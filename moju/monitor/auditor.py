@@ -2435,6 +2435,7 @@ class ResidualEngine:
         enable_omit_messages: bool = True,
         primary_fields: Optional[List[str]] = None,
         law_implied_audits: bool = True,
+        implied_error_estimates: bool = False,
         best_effort_partial: bool = False,
         default_coord_dimension: int = 1,
         law_scale_mode: str = "auto",
@@ -2453,6 +2454,7 @@ class ResidualEngine:
         region_min_points: Optional[int] = None,
     ):
         law_implied_enabled = bool(law_implied_audits)
+        implied_err_enabled = bool(implied_error_estimates)
         cfg_law_scale_mode: Optional[str] = None
         cfg_state_units: Optional[str] = None
         cfg_nondim_overrides: Optional[Dict[str, Any]] = None
@@ -2471,6 +2473,7 @@ class ResidualEngine:
                 derived_state_chain = list(config.derived_state_chain or [])
                 primary_fields = list(config.primary_fields)
                 law_implied_enabled = bool(config.law_implied_audits)
+                implied_err_enabled = bool(config.implied_error_estimates)
                 cfg_law_scale_mode = config.law_scale_mode
                 cfg_state_units = config.state_units
                 cfg_nondim_overrides = config.nondim_scales
@@ -2491,6 +2494,7 @@ class ResidualEngine:
         from moju.registry import resolve_law_specs
 
         self.constants = dict(constants or {})
+        self.implied_error_estimates = bool(implied_err_enabled)
         self.laws_spec = resolve_law_specs(specs_to_engine_dicts(laws))
         self.groups_spec = specs_to_engine_dicts(groups)
         self.constitutive_audit = specs_to_engine_dicts(constitutive_audit)
@@ -3327,6 +3331,26 @@ class ResidualEngine:
                                         "reason": debug.get("reason"),
                                     }
                                 )
+                            )
+                        if self.implied_error_estimates and law_name:
+                            from moju.monitor.fd_stencils import DEFAULT_FD_ORDER
+                            from moju.monitor.implied_error_estimates import (
+                                enrich_implied_debug_with_error_estimates,
+                            )
+
+                            fd_order = int(
+                                self.constants.get("implied_error_fd_order", DEFAULT_FD_ORDER)
+                            )
+                            periodic = bool(
+                                self.constants.get("implied_error_periodic", False)
+                            )
+                            debug = enrich_implied_debug_with_error_estimates(
+                                debug,
+                                state=merged,
+                                constants=self.constants,
+                                law_name=law_name,
+                                fd_order=fd_order,
+                                periodic=periodic,
                             )
                         debug_collector[base] = debug
 

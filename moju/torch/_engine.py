@@ -143,6 +143,7 @@ class TorchResidualEngine:
         derived_state_chain: Optional[List[Dict[str, Any]]] = None,
         user_fns: Optional[Dict[str, Callable[..., Any]]] = None,
         law_implied_audits: bool = True,
+        implied_error_estimates: bool = False,
         path_b_fill: bool = False,
         path_b_diff_method: str = "fd",
         path_b_periodic: bool = False,
@@ -194,6 +195,7 @@ class TorchResidualEngine:
         self._path_b_fd_order_time = path_b_fd_order_time
         self._best_effort = best_effort
         self._law_implied_audits = bool(law_implied_audits)
+        self._implied_error_estimates = bool(implied_error_estimates)
 
         # ------------------------------------------------------------------
         # Wrap Laws.* — one per unique law name.
