@@ -49,6 +49,24 @@ def write_json(path: Path, payload: dict) -> None:
     path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
 
 
+def write_json_allowing_null(path: Path, payload: dict) -> None:
+    """Like write_json, but replace non-finite floats with null."""
+
+    def _clean(obj):
+        if isinstance(obj, float):
+            if obj != obj or obj in (float("inf"), float("-inf")):
+                return None
+            return obj
+        if isinstance(obj, dict):
+            return {k: _clean(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_clean(v) for v in obj]
+        return obj
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(_clean(payload), indent=2, allow_nan=False) + "\n")
+
+
 def forcing_1d(x: torch.Tensor) -> torch.Tensor:
     return torch.sin(2 * math.pi * x) + 0.5 * torch.cos(4 * math.pi * x)
 

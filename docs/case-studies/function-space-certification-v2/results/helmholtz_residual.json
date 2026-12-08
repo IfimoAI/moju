@@ -1,0 +1,31 @@
+{
+  "pde": "helmholtz",
+  "residual_linf_interval": [
+    0.282685352238696,
+    0.28327280934501864
+  ],
+  "residual_l2_upper": 0.11764573584984712,
+  "boundary_linf_interval": [
+    0.0,
+    1.6719279294363787e-09
+  ],
+  "coverage": {
+    "residual": {
+      "complete": true,
+      "disjoint": true,
+      "leaf_count": 33554432
+    },
+    "boundary": {
+      "complete": true
+    }
+  },
+  "checkpoint": "models/helmholtz_1d/solution.pt",
+  "checkpoint_sha256": "8d5b1d63b6d6b72f90b9e3f967236093077799f2ac0fd86ba397a85358ea41b1",
+  "resolution": [
+    33554432
+  ],
+  "dtype": "torch.float64",
+  "roundoff_enclosed": false,
+  "seconds": 176.25119804195128,
+  "peak_gib": 0.0
+}

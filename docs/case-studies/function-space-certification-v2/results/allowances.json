@@ -1,0 +1,33 @@
+{
+  "stage": "allowance_freeze",
+  "source": "cole_hopf_reference of sin(2\u03c0x)+0.5 cos(4\u03c0x) at \u03bd=0.01",
+  "norms_grid": "1024x256",
+  "norms": {
+    "u_inf": 1.5,
+    "ux_inf": 49.76622459018405,
+    "ut_inf": 222.14046034877583,
+    "uxx_inf": 1952.3700284550023,
+    "u5x_inf": 4946242754.679905,
+    "u6x_inf": 807682685953.7793,
+    "u5t_inf": 15132333906001.574
+  },
+  "stencil": {
+    "fd_order": 4,
+    "fd_order_time": 4,
+    "trunc2_coef": 0.011111111111111112,
+    "trunc1_coef": 0.03333333333333333,
+    "interior_w2": 5.333333333333333,
+    "endpoint_w2": 53.333333333333336,
+    "interior_w1": 1.5,
+    "endpoint_w1": 3.0,
+    "eps": 2.220446049250313e-16,
+    "spectral_relative_floor": 1e-10
+  },
+  "nu_allowance": {
+    "16x17": null,
+    "64x64": null,
+    "256x128": 12.54961695500614,
+    "1024x256": 0.7667457703396806
+  },
+  "note": "Constants frozen before Moju implied-\u03bd interpretation. Cole\u2013Hopf on 1024\u00d7256 supplies derivative norms; null allowance means quotient propagation is uncontrolled at that spacing."
+}

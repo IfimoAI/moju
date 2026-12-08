@@ -227,15 +227,24 @@ def evaluate_grid(field, nx: int, nt: int, allowances: dict | None) -> dict:
     finite_cert = ~unbounded & np.isfinite(nu_lo) & np.isfinite(nu_hi)
     # Optional pointwise allowance from frozen file.
     allow = 0.0
+    allow_uncontrolled = False
     if allowances is not None:
         key = f"{nx}x{nt}"
-        allow = float((allowances.get("nu_allowance") or {}).get(key, 0.0))
-    inside = (
-        identifiable
-        & finite_cert
-        & (nu_m >= nu_lo - allow)
-        & (nu_m <= nu_hi + allow)
-    )
+        raw = (allowances.get("nu_allowance") or {}).get(key, 0.0)
+        if raw is None:
+            allow_uncontrolled = True
+            allow = 0.0
+        else:
+            allow = float(raw)
+    if allow_uncontrolled:
+        inside = np.zeros_like(identifiable, dtype=bool)
+    else:
+        inside = (
+            identifiable
+            & finite_cert
+            & (nu_m >= nu_lo - allow)
+            & (nu_m <= nu_hi + allow)
+        )
     below = np.where(identifiable & finite_cert & (nu_m < nu_lo), nu_lo - nu_m, 0.0)
     above = np.where(identifiable & finite_cert & (nu_m > nu_hi), nu_m - nu_hi, 0.0)
     excess = np.maximum(below, above)
@@ -252,7 +261,8 @@ def evaluate_grid(field, nx: int, nt: int, allowances: dict | None) -> dict:
         "nx": nx,
         "nt": nt,
         "n_points": int(nx * nt),
-        "allowance": allow,
+        "allowance": None if allow_uncontrolled else allow,
+        "allowance_uncontrolled": allow_uncontrolled,
         "n_identifiable": n_ident,
         "fraction_contained": None if n_ident == 0 else n_inside / n_ident,
         "worst_excess": None
