@@ -71,8 +71,8 @@ def fig_maps(d):
     fig, axes = plt.subplots(1, 2, figsize=(9.2, 3.9), sharey=True, constrained_layout=True)
     moju = np.ma.array(rel_dev(g["nu_m"]), mask=~(g["ident"] & np.isfinite(g["nu_m"])))
     cert = np.ma.array(rel_dev(g["mid"]), mask=~g["finite"])
-    for ax, field, title in ((axes[0], moju, "(a) Moju implied ν"),
-                             (axes[1], cert, "(b) Certified implied ν (interval midpoint)")):
+    for ax, field, title in ((axes[0], moju, "(a) Moju estimate"),
+                             (axes[1], cert, "(b) Certified value")):
         ax.set_facecolor(GREY)
         mesh = ax.pcolormesh(g["x"], g["t"], field, shading="nearest", cmap=cmap, norm=norm,
                              rasterized=True)
@@ -87,6 +87,8 @@ def fig_maps(d):
                        "0.01", "0.1", "1", "10", "100"])
     axes[0].legend(handles=[Patch(facecolor=GREY, edgecolor="0.6", label="Moju: not identifiable")],
                    loc="upper left", fontsize=8, frameon=True, framealpha=0.9)
+    fig.suptitle("Moju vs certified implied viscosity, 1D Burgers FNO",
+                 fontsize=11.5, fontweight="bold")
     return fig
 
 
