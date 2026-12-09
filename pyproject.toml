@@ -56,7 +56,9 @@ studio = [
     "netCDF4>=1.6.0",
 ]
 torch = ["torch>=2.0.0"]
-dev = ["pytest", "black", "ruff"]
+train = ["tensorboard>=2.12.0"]
+report = ["matplotlib>=3.7.0", "jsonschema>=4.17.0"]
+dev = ["pytest", "black", "ruff", "jsonschema>=4.17.0", "matplotlib>=3.7.0"]
 
 [project.urls]
 Homepage = "https://ifimoai.github.io/moju/"
