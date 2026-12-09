@@ -1,0 +1,74 @@
+{
+  "item2_far": [
+    {
+      "twin": "analytic",
+      "far": 0.0,
+      "flagged": 0,
+      "total": 70,
+      "pass": true
+    },
+    {
+      "twin": "fd",
+      "far": 0.0,
+      "flagged": 0,
+      "total": 70,
+      "pass": true
+    },
+    {
+      "twin": "noisy",
+      "far": 0.14285714285714285,
+      "flagged": 10,
+      "total": 70,
+      "pass": false
+    }
+  ],
+  "item2_det": {
+    "analytic": {
+      "det_ge3": 1.0,
+      "det_1x": 1.0,
+      "loc": 1.0,
+      "tax": 1.0,
+      "n_ge3": 80.0,
+      "n_1x": 40.0
+    },
+    "fd": {
+      "det_ge3": 1.0,
+      "det_1x": 1.0,
+      "loc": 1.0,
+      "tax": 1.0,
+      "n_ge3": 80.0,
+      "n_1x": 40.0
+    },
+    "noisy": {
+      "det_ge3": 1.0,
+      "det_1x": 1.0,
+      "loc": 1.0,
+      "tax": 1.0,
+      "n_ge3": 80.0,
+      "n_1x": 40.0
+    }
+  },
+  "item3_far": [
+    {
+      "twin": "analytic",
+      "far": 0.0,
+      "flagged": 0,
+      "total": 45,
+      "pass": true
+    },
+    {
+      "twin": "fd",
+      "far": 0.0,
+      "flagged": 0,
+      "total": 45,
+      "pass": true
+    },
+    {
+      "twin": "noisy",
+      "far": 1.0,
+      "flagged": 45,
+      "total": 45,
+      "pass": false
+    }
+  ]
+}

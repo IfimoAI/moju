@@ -3,6 +3,11 @@
 Moju 2.7.0 can score **global** and control-volume conservation balances as an
 **opt-in** residual category. With no specs, overall admissibility matches 2.6.0.
 
+**Release status:** registered criterion **3C** failed on noisy clean twins when
+∫ρ was **not** restored after noise (amendment 4). See
+[`docs/design/2.7.0-item3-results.md`](../design/2.7.0-item3-results.md). The
+API remains opt-in; the release gate for item 3 is **DROP**.
+
 ## Specs
 
 ```python
@@ -39,6 +44,13 @@ State conventions (1D):
 Design flag threshold: **κ = 3** (`|imbalance| ≥ κ × error_floor`). The error floor
 comes from quadrature / spacing scales on the density and flux (not the source
 magnitude), matching the clean-twin amplitude grid in the 2.7.0 plan.
+
+## Registered evaluation figures
+
+False-alarm rate on clean twins (3C ≤ 0.01 required on **each** twin class).
+Noisy twins use σ ∈ {1e-4, 1e-3}×‖ρ‖_rms without restoring the integral:
+
+![Conservation false-alarm by twin](figures/conservation_false_alarm_by_twin.png)
 
 ## Limitations
 

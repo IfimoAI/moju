@@ -3,6 +3,11 @@
 Moju 2.7.0 can score declared boundary and initial conditions as **opt-in**
 residual categories. With no specs, overall admissibility matches 2.6.0.
 
+**Release status:** registered criterion **2C** failed on noisy clean twins once
+noise was applied on BC faces and the IC slice (amendment 4). See
+[`docs/design/2.7.0-item2-results.md`](../design/2.7.0-item2-results.md). The
+API remains opt-in; the release gate for item 2 is **DROP**.
+
 ## Specs
 
 ```python
@@ -56,9 +61,22 @@ present categories). Training mode still rolls up laws and constitutive only.
 Prefer a supplied `u_x` / `u_grad` in state (Path B or analytic). Otherwise Moju
 falls back to a finite-difference estimate using `constants["hx"]` or `state["x"]`.
 
+## Registered evaluation figures
+
+Detection rate vs injected amplitude (× ε_ref = 1e-2) on analytic / FD / noisy twins:
+
+![BC/IC detection vs amplitude](figures/bc_ic_detection_vs_amplitude.png)
+
+False-alarm rate on clean twins (2C ≤ 0.02 required on **each** twin class):
+
+![BC/IC false-alarm by twin](figures/bc_ic_false_alarm_by_twin.png)
+
+Noisy clean twins use σ ∈ {1e-4, 1e-3}×‖u‖_rms (white/pink per seed table) with
+noise on the **entire** field, including faces and the IC slice under test.
+
 ## Limitations
 
 - Specs are caller-declared; Moju does not infer BCs from the PDE form.
 - Residuals are scored on the declared segment / initial slice only.
-- False-alarm and detection criteria were fixed on analytic, FD, and noisy clean
-  twins before evaluation (see `docs/design/2.7.0-plan.md` §2).
+- False-alarm and detection criteria were fixed before evaluation
+  (`docs/design/2.7.0-plan.md` §2; registration log).
