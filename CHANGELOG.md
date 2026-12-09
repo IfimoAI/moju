@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   noise in `Y`, conformal scale `s`, and patch verdicts (2.7.0 item 1). Default
   remains `"legacy"`.
 
+### Notes / known limitations
+
+- 2.7.0 evaluation (amended criteria): items **1, 2, 3 DROP** (see
+  `docs/design/2.7.0-item{1,2,3}-results.md`); item **4 SHIP**. Dropped items
+  keep opt-in APIs in-tree as experimental; defaults stay 2.6.0. No defensible
+  shipped conformal `s` — engine uses `s = 1` unless the caller calibrates.
+
 ## [2.6.0] - 2026-12-09
 
 ### Added

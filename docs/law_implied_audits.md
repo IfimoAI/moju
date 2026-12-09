@@ -137,6 +137,20 @@ Configure via constants: `implied_term_fraction`, `implied_fit_quality_fraction`
 
 **When are implied properties identifiable?** Prefer regions where the constitutive term is not dwarfed by the rest of the balance (e.g. viscous-dominated Stokes/low-Re patches). Inertia-dominated high-Re patches may be excluded even when the PDE residual is small — that is intentional, not a law failure. Safe-division rows (Fourier \(\alpha\), Fick \(D\), …) already NaN-mask vanishing denominators; viscosity rows use the gate above.
 
+### Calibrated patch path and conformal scale `s` (experimental)
+
+Opt-in `ResidualEngine(..., implied_identifiability="calibrated_patch")` replaces the
+legacy term-fraction gate with uniform patches, noise-aware half-width `Y`, and a
+conformal scale `s` (see `moju.monitor.implied_calibrated_patch` and
+`docs/tutorials/calibrated-patch-verdicts.md`).
+
+**Obtaining `s` without ground truth.** Coverage of \(\tilde\nu \pm s Y\) requires
+exchangeability with a calibration family. Moju does **not** ship a defensible
+cross-family default `s`. If `constants["implied_conformal_scale"]` is omitted, the
+engine uses **`s = 1`**. Prefer calibrating on your own family via
+`conformal_scale(...)` and passing the learned value. The 2.7.0 go/no-go for this
+path **dropped**; treat the API as experimental.
+
 ### Region-aware fitting and scoring (Moju 2.3)
 
 Optional named **regions** let you fit implied parameters (e.g. ν̃) and score every

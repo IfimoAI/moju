@@ -4,6 +4,12 @@ Calibrated patch implied-identifiability (Moju 2.7.0 item 1).
 Opt-in pipeline: uniform patches → patch LS/quotient estimate → noise-aware
 half-width Y → conformal scale s → patch verdicts. Default
 ``implied_identifiability="legacy"`` leaves 2.6.0 behaviour unchanged.
+
+Conformal ``s``: there is no shipped cross-family default. Callers should set
+``constants["implied_conformal_scale"]`` from a calibration split that is
+exchangeable with evaluation data (see ``conformal_scale``). If unset, the
+engine uses ``s = 1``. Coverage claims hold only under that exchangeability.
+The 2.7.0 go/no-go for this path dropped; treat the API as experimental.
 """
 
 from __future__ import annotations

@@ -4,6 +4,9 @@ Moju 2.7.0 adds an agent-facing surface on top of the existing library API.
 **Defaults are unchanged:** importing and calling `audit` behaves as in 2.6.0.
 Report schema version is **2.1** (additive optional fields).
 
+**Release status:** go/no-go **SHIP** — see
+[`docs/design/2.7.0-item4-results.md`](../design/2.7.0-item4-results.md).
+
 ## JSON schema
 
 ```python
