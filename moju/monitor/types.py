@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, TypedDict, Union
 
-REPORT_SCHEMA_VERSION = "1.0"
+REPORT_SCHEMA_VERSION = "2.0"
 
 ScoringMetric = Literal["rms", "worst_point"]
 _SCORING_METRICS = ("rms", "worst_point")
@@ -364,6 +364,20 @@ def report_json_schema() -> Dict[str, Any]:
                 },
             },
             "execution": {"type": "string"},
+            "coarse_grid_warning": {
+                "type": "object",
+                "properties": {
+                    "triggered": {"type": "boolean"},
+                    "fraction": {"type": ["number", "null"]},
+                    "rho": {"type": "number"},
+                    "f": {"type": "number"},
+                    "n_points": {"type": "integer"},
+                    "n_wide": {"type": "integer"},
+                },
+            },
+            "implied_identifiability": {"type": "object"},
+            "implied_scoring": {"type": "object"},
+            "implied_scoring_settings": {"type": "object"},
         },
         "required": [
             "schema_version",

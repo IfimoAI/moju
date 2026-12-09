@@ -117,6 +117,7 @@ from moju.monitor.tiers import (
     tier_for_score,
     tier_rank,
 )
+from moju.monitor.report_html import write_audit_html, write_model_card_snippet
 from moju.monitor.types import (
     REPORT_SCHEMA_VERSION,
     AuditReport,
@@ -200,6 +201,8 @@ __all__ = [
     "tier_for_score",
     "tier_rank",
     "REPORT_SCHEMA_VERSION",
+    "write_audit_html",
+    "write_model_card_snippet",
     "AuditReport",
     "BoundCheck",
     "ConstitutiveCustomSpec",
