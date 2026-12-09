@@ -1,22 +1,39 @@
 """
 §3 acceptance: integral conservation budgets (Moju 2.7.0 item 3).
 
-Pre-registered (docs/design/2.7.0-plan.md §3.3–3.5):
-- Seeds ``601…615``
-- Amplitudes ``{0.5, 1, 2, 5, 10} × E_floor_est`` on matching clean twin
-- κ = 3 design threshold; clean twin classes analytic / FD / noisy
-- Criteria 3A–3F
+Exact registration (matches docs/design/2.7.0-plan.md §3.3):
+
+| seed | colour | σ_frac (× ‖ρ‖_rms) |
+|------|--------|---------------------|
+| 601  | white  | 1e-4 |
+| 602  | white  | 1e-3 |
+| 603  | pink   | 1e-4 |
+| 604  | pink   | 1e-3 |
+| 605  | white  | 1e-4 |
+| 606  | white  | 1e-3 |
+| 607  | pink   | 1e-4 |
+| 608  | pink   | 1e-3 |
+| 609  | white  | 1e-4 |
+| 610  | white  | 1e-3 |
+| 611  | pink   | 1e-4 |
+| 612  | pink   | 1e-3 |
+| 613  | white  | 1e-4 |
+| 614  | white  | 1e-3 |
+| 615  | pink   | 1e-4 |
+
+Noisy clean twins: noise added to ρ without restoring the integral (amendment 4).
+κ = 3. Amplitudes {0.5,1,2,3,5,10}×E_floor on matching clean twin.
 """
 
 from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Tuple
 
+import jax.numpy as jnp
 import numpy as np
 import pytest
 
 from moju.monitor import ConservationSpec, ResidualEngine, audit
-from moju.monitor.auditor import ADM_HIGH_THRESHOLD
 from moju.monitor.conservation import (
     FAILURE_ENERGY,
     FAILURE_MASS,
@@ -25,15 +42,25 @@ from moju.monitor.conservation import (
     estimate_error_floor,
 )
 from moju.monitor.fd_stencils import diff1_uniform
-import jax.numpy as jnp
 
 SEEDS = list(range(601, 616))
-# Plan fixture grid + explicit 3× for κ-aligned 3A/3B
 AMPLITUDES = (0.5, 1.0, 2.0, 3.0, 5.0, 10.0)
 NX = 128
 NT = 32
-NOISE_SIGMA = 1.0e-5
 TAXONOMY = {FAILURE_MASS, FAILURE_MOMENTUM, FAILURE_ENERGY}
+
+SEED_NOISE: Dict[int, Tuple[str, float]] = {}
+for i, seed in enumerate(SEEDS):
+    phase = i % 4
+    if phase == 0:
+        SEED_NOISE[seed] = ("white", 1e-4)
+    elif phase == 1:
+        SEED_NOISE[seed] = ("white", 1e-3)
+    elif phase == 2:
+        SEED_NOISE[seed] = ("pink", 1e-4)
+    else:
+        SEED_NOISE[seed] = ("pink", 1e-3)
+# last seed 615: pink 1e-4 already from phase 2 of i=14? 14%4=2 → pink 1e-4 OK
 
 
 def _grids():
@@ -45,12 +72,24 @@ def _grids():
     return x, t, X, T, hx, ht
 
 
+def _add_noise(field: np.ndarray, seed: int) -> np.ndarray:
+    color, sigma_frac = SEED_NOISE[int(seed)]
+    rng = np.random.default_rng(seed)
+    arr = np.asarray(field, dtype=float)
+    rms = float(np.sqrt(np.mean(arr**2))) or 1.0
+    white = rng.normal(0.0, sigma_frac * rms, size=arr.shape)
+    if color == "white":
+        return arr + white
+    pink = np.cumsum(white, axis=-1)
+    s = float(np.std(pink)) or 1.0
+    w = float(np.std(white)) or 1.0
+    return arr + pink * (w / s)
+
+
 def _mass_field(twin: str = "analytic", seed: int = 601) -> Dict[str, Any]:
-    """Continuity-compatible ρ, F=ρu with global mass conservation."""
     x, t, X, T, hx, ht = _grids()
     a, k, omega = 0.1, 2.0 * np.pi, 2.0 * np.pi
     rho = 1.0 + a * np.sin(k * X) * np.cos(omega * T)
-    # F = -(a ω / k) cos(kx) sin(ωt)  →  F_x = -ρ_t
     flux = -(a * omega / k) * np.cos(k * X) * np.sin(omega * T)
     state: Dict[str, Any] = {
         "x": x,
@@ -62,25 +101,15 @@ def _mass_field(twin: str = "analytic", seed: int = 601) -> Dict[str, Any]:
         "ht": ht,
     }
     if twin == "fd":
-        # FD twin: rebuild flux gradient consistency via FD of a potential — keep ρ, FD-smooth F
-        state["rho_u"] = np.asarray(
-            diff1_uniform(jnp.asarray(-(a * omega / k**2) * np.sin(k * X) * np.sin(omega * T)), hx, order=4, axis=-1)
-        )  # d/dx of antiderivative ≈ flux; use analytic flux + FD dens for floor realism
-        state["rho_u"] = flux  # exact flux; dens via sampling is already discrete
+        state["rho_u"] = flux
         state["rho"] = rho
     elif twin == "noisy":
-        rng = np.random.default_rng(seed)
-        # Clean noisy: surrogate-like noise with exact global ∫ρ(t) restored so the
-        # discrete budget stays satisfied (no injected leak).
-        noise = rng.normal(0.0, NOISE_SIGMA, size=rho.shape)
-        rho_n = rho + noise
-        rho_n = rho_n - rho_n.mean(axis=-1, keepdims=True) + rho.mean(axis=-1, keepdims=True)
-        state["rho"] = rho_n
+        # Amendment 4: do NOT restore the integral after noise
+        state["rho"] = _add_noise(rho, seed)
     return state
 
 
 def _momentum_field(twin: str = "analytic", seed: int = 601) -> Dict[str, Any]:
-    """Momentum stand-in with the same manufactured conservation structure."""
     st = _mass_field(twin, seed)
     return {
         "x": st["x"],
@@ -122,23 +151,17 @@ def _floor_est(state: Dict[str, Any], quantity: str = "mass") -> float:
 
 
 def _inject_uniform_leak(state: Dict[str, Any], amp_integral: float) -> Dict[str, Any]:
-    """Uniform sink whose spatial integral equals ``amp_integral`` (negative source)."""
     out = dict(state)
     key = "mass_source" if "mass_source" in out else (
         "momentum_source" if "momentum_source" in out else "energy_source"
     )
     dens_key = "rho" if "rho" in out else ("momentum" if "momentum" in out else "energy")
     shape = np.asarray(out[dens_key]).shape
-    hx = float(out["hx"])
-    # ∫ S dx = S * L with trapz ≈ S * 1 for unit domain → S = amp
-    # Want ∫S = -amp_integral (sink)
-    S = -float(amp_integral) * np.ones(shape)
-    out[key] = S
+    out[key] = -float(amp_integral) * np.ones(shape)
     return out
 
 
 def _inject_sparse_leak(state: Dict[str, Any], amp_integral: float) -> Dict[str, Any]:
-    """Pointwise-small support, integral-large leak (few columns)."""
     out = dict(state)
     key = "mass_source" if "mass_source" in out else (
         "momentum_source" if "momentum_source" in out else "energy_source"
@@ -147,9 +170,7 @@ def _inject_sparse_leak(state: Dict[str, Any], amp_integral: float) -> Dict[str,
     shape = np.asarray(out[dens_key]).shape
     hx = float(out["hx"])
     S = np.zeros(shape)
-    # Two grid columns near centre
     j0 = shape[-1] // 2
-    # trapz weight ~ hx each → 2 * S_loc * hx ≈ -amp_integral
     S_loc = -float(amp_integral) / (2.0 * hx)
     S[..., j0] = S_loc
     S[..., j0 + 1] = S_loc
@@ -168,11 +189,9 @@ def _audit(state: Dict[str, Any], specs: List[ConservationSpec]) -> Dict[str, An
 
 
 def _is_flagged_budget(report: Mapping[str, Any], key: str) -> bool:
-    """Conservation flag: |imbalance| ≥ κ × error_floor (plan §3.1), κ=3."""
     for b in report.get("conservation_budgets") or []:
         if b.get("residual_key") == key:
             return float(b.get("ratio", 0.0)) + 1e-12 >= float(KAPPA)
-    # Fallback: residual is the ratio with scale_k=1
     row = (report.get("per_key") or {}).get(key) or {}
     try:
         return float(row.get("r_norm", 0.0)) + 1e-12 >= float(KAPPA)
@@ -211,7 +230,6 @@ def test_3c_false_alarm_rate(twin: str):
                 total += 1
                 if _is_flagged_budget(report, k):
                     flagged += 1
-            # taxonomy present
             budgets = report.get("conservation_budgets") or []
             assert budgets
             assert budgets[0]["failure_type"] in TAXONOMY
@@ -225,7 +243,6 @@ def test_3a_3b_3d_3f_leak_detection(twin: str):
     det_ge3: List[bool] = []
     sparse_ge3: List[bool] = []
     tax_ok: List[bool] = []
-    # 3B: smallest reliable detection among {0.5,1,2,5,10}×floor with rate≥0.95
     det_by_mult: Dict[float, List[bool]] = {m: [] for m in AMPLITUDES}
 
     for seed in SEEDS[:8]:
@@ -233,7 +250,6 @@ def test_3a_3b_3d_3f_leak_detection(twin: str):
         e_floor = _floor_est(st0, "mass")
         for mult in AMPLITUDES:
             amp = mult * e_floor
-            # Uniform leak
             st = _inject_uniform_leak(st0, amp)
             report = _audit(st, [ConservationSpec(quantity="mass", volume="global")])
             key = "conservation/mass/global"
@@ -243,10 +259,8 @@ def test_3a_3b_3d_3f_leak_detection(twin: str):
                 det_ge3.append(flagged)
             budgets = report.get("conservation_budgets") or []
             tax_ok.extend(b.get("failure_type") in TAXONOMY for b in budgets)
-            # ratio should track
             assert budgets and budgets[0]["ratio"] >= 0.0
 
-            # Sparse integral-large leak (3D) at ≥3×
             if mult >= 3.0:
                 st_s = _inject_sparse_leak(st0, amp)
                 report_s = _audit(
@@ -258,7 +272,6 @@ def test_3a_3b_3d_3f_leak_detection(twin: str):
                     for b in (report_s.get("conservation_budgets") or [])
                 )
 
-            # Momentum / energy taxonomy smoke at 5×
             if abs(mult - 5.0) < 1e-12:
                 for builder, qty, ftype in (
                     (_momentum_field, "momentum", FAILURE_MOMENTUM),
@@ -276,11 +289,8 @@ def test_3a_3b_3d_3f_leak_detection(twin: str):
     rate_ge3 = float(np.mean(det_ge3)) if det_ge3 else 0.0
     assert rate_ge3 >= 0.95, f"3A fail twin={twin}: {rate_ge3:.3f}"
 
-    # 3B: smallest mult with rate ≥ 0.95 must be ≤ 3
     reliable = [
-        m
-        for m, xs in det_by_mult.items()
-        if xs and float(np.mean(xs)) >= 0.95
+        m for m, xs in det_by_mult.items() if xs and float(np.mean(xs)) >= 0.95
     ]
     assert reliable, f"3B fail twin={twin}: no amplitude reached 0.95 detection"
     assert min(reliable) <= 3.0 + 1e-12, f"3B fail twin={twin}: smallest={min(reliable)}"
@@ -289,3 +299,9 @@ def test_3a_3b_3d_3f_leak_detection(twin: str):
     assert rate_sparse >= 0.95, f"3D fail twin={twin}: {rate_sparse:.3f}"
     assert all(tax_ok), f"3F fail twin={twin}"
     assert KAPPA == 3.0
+
+
+def test_seed_noise_table_registered():
+    assert SEED_NOISE[601] == ("white", 1e-4)
+    assert SEED_NOISE[604] == ("pink", 1e-3)
+    assert len(SEED_NOISE) == 15
