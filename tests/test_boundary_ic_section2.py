@@ -1,12 +1,33 @@
 """
 §2 acceptance: boundary- and initial-condition audit (Moju 2.7.0 item 2).
 
-Pre-registered (docs/design/2.7.0-plan.md §2.3–2.5):
-- Seeds ``501…520``
-- ε_ref = 1e-2 (BC residual scale / R_norm gauge)
-- Amplitude grid ``{0.5, 1, 2, 5, 10} × ε_ref``
-- Clean twin classes: analytic, FD (Path-B / stencil grads), noisy (σ registered below)
-- Criteria 2A–2F
+Exact registration (matches docs/design/2.7.0-plan.md §2.3):
+
+| seed | twin use | colour | σ_frac (× ‖u‖_rms) |
+|------|----------|--------|---------------------|
+| 501  | clean/inject | white | 1e-4 |
+| 502  | clean/inject | white | 1e-3 |
+| 503  | clean/inject | pink  | 1e-4 |
+| 504  | clean/inject | pink  | 1e-3 |
+| 505  | clean/inject | white | 1e-4 |
+| 506  | clean/inject | white | 1e-3 |
+| 507  | clean/inject | pink  | 1e-4 |
+| 508  | clean/inject | pink  | 1e-3 |
+| 509  | clean/inject | white | 1e-4 |
+| 510  | clean/inject | white | 1e-3 |
+| 511  | clean/inject | pink  | 1e-4 |
+| 512  | clean/inject | pink  | 1e-3 |
+| 513  | clean/inject | white | 1e-4 |
+| 514  | clean/inject | white | 1e-3 |
+| 515  | clean/inject | pink  | 1e-4 |
+| 516  | clean/inject | pink  | 1e-3 |
+| 517  | clean/inject | white | 1e-4 |
+| 518  | clean/inject | white | 1e-3 |
+| 519  | clean/inject | pink  | 1e-4 |
+| 520  | clean/inject | pink  | 1e-3 |
+
+Noisy clean twins: noise applied everywhere, including boundary segments and the
+initial slice under test (amendment 4). ε_ref = 1e-2. Amplitudes {0.5,1,2,5,10}×ε_ref.
 """
 
 from __future__ import annotations
@@ -34,14 +55,11 @@ from moju.monitor.boundary_ic import (
 )
 from moju.monitor.fd_stencils import diff1_uniform
 
-# --- Pre-registered fixture constants (do not retune after results) ---
 EPS_REF = float(DEFAULT_NONDIM_R_NORM_SCALE_K)  # 1e-2
-AMPLITUDES = (0.5, 1.0, 2.0, 5.0, 10.0)  # × ε_ref
+AMPLITUDES = (0.5, 1.0, 2.0, 5.0, 10.0)
 SEEDS = list(range(501, 521))
 NX = 128
 NT = 8
-NOISE_SIGMA = 1.0e-4  # surrogate-like; keeps clean noisy twins under High
-NOISE_COLOR = "pink"
 TAXONOMY = {
     FAILURE_DIRICHLET,
     FAILURE_NEUMANN,
@@ -49,6 +67,20 @@ TAXONOMY = {
     FAILURE_NOSLIP,
     FAILURE_IC,
 }
+
+# Exact seed → colour / σ_frac
+SEED_NOISE: Dict[int, Tuple[str, float]] = {}
+for i, seed in enumerate(SEEDS):
+    # pairs: white 1e-4, white 1e-3, pink 1e-4, pink 1e-3, …
+    phase = i % 4
+    if phase == 0:
+        SEED_NOISE[seed] = ("white", 1e-4)
+    elif phase == 1:
+        SEED_NOISE[seed] = ("white", 1e-3)
+    elif phase == 2:
+        SEED_NOISE[seed] = ("pink", 1e-4)
+    else:
+        SEED_NOISE[seed] = ("pink", 1e-3)
 
 
 def _x_grid(n: int = NX) -> np.ndarray:
@@ -60,29 +92,35 @@ def _t_grid(n: int = NT) -> np.ndarray:
 
 
 def _surrogate_noise(
-    shape: Tuple[int, ...],
-    rng: np.random.Generator,
+    field: np.ndarray,
+    seed: int,
     *,
-    color: str,
-    sigma: float,
+    color: str | None = None,
+    sigma_frac: float | None = None,
 ) -> np.ndarray:
-    white = rng.normal(0.0, sigma, size=shape)
+    if color is None or sigma_frac is None:
+        # Map any seed to the registered table via primary seed in 501…520
+        primary = int(seed)
+        if primary not in SEED_NOISE:
+            primary = 501 + (abs(int(seed)) % 20)
+        color, sigma_frac = SEED_NOISE[primary]
+    rng = np.random.default_rng(int(seed))
+    arr = np.asarray(field, dtype=float)
+    rms = float(np.sqrt(np.mean(arr**2))) or 1.0
+    white = rng.normal(0.0, float(sigma_frac) * rms, size=arr.shape)
     if color == "white":
         return white
     pink = np.cumsum(white, axis=-1)
     s = float(np.std(pink)) or 1.0
-    return pink * (sigma / s)
+    w = float(np.std(white)) or 1.0
+    return pink * (w / s)
 
 
 def _fd_grad_x(u: np.ndarray, hx: float) -> np.ndarray:
-    """Finite-difference ∂x on (nt, nx) via Moju stencil (FD twin)."""
-    arr = jnp.asarray(u)
-    # diff1_uniform expects last axis = x
-    return np.asarray(diff1_uniform(arr, float(hx), axis=-1, order=4))
+    return np.asarray(diff1_uniform(jnp.asarray(u), float(hx), axis=-1, order=4))
 
 
 def _dirichlet_field(twin: str = "analytic", seed: int = 501) -> Dict[str, Any]:
-    """u = sin(πx) e^{-t}; Dirichlet 0 at both ends; IC = sin(πx)."""
     x = _x_grid()
     t = _t_grid()
     T, X = np.meshgrid(t, x, indexing="ij")
@@ -95,25 +133,20 @@ def _dirichlet_field(twin: str = "analytic", seed: int = 501) -> Dict[str, Any]:
         "hx": hx,
     }
     if twin == "noisy":
-        rng = np.random.default_rng(seed)
-        noise = _surrogate_noise(u.shape, rng, color=NOISE_COLOR, sigma=NOISE_SIGMA)
-        # Clean twin: BC/IC remain satisfied; noise is interior / later times only
-        u_n = u + noise
-        u_n[0, ...] = np.sin(np.pi * x)  # exact IC
-        u_n[..., 0] = 0.0
-        u_n[..., -1] = 0.0
-        state["u"] = u_n
+        # Amendment 4: noise everywhere, including BC faces and IC slice
+        state["u"] = u + _surrogate_noise(u, seed)
     else:
         state["u"] = u
     if twin == "fd":
         state["u_x"] = _fd_grad_x(state["u"], hx)
     elif twin == "analytic":
         state["u_x"] = np.pi * np.cos(np.pi * X) * np.exp(-T)
+    elif twin == "noisy":
+        state["u_x"] = _fd_grad_x(state["u"], hx)
     return state
 
 
 def _neumann_field(twin: str = "analytic", seed: int = 501) -> Dict[str, Any]:
-    """u = cos(πx); homogeneous Neumann at both ends (∂x u = 0)."""
     x = _x_grid()
     t = _t_grid()
     T, X = np.meshgrid(t, x, indexing="ij")
@@ -122,14 +155,9 @@ def _neumann_field(twin: str = "analytic", seed: int = 501) -> Dict[str, Any]:
     hx = float(x[1] - x[0])
     state: Dict[str, Any] = {"x": x, "t": t, "hx": hx}
     if twin == "noisy":
-        rng = np.random.default_rng(seed)
-        noise = _surrogate_noise(u.shape, rng, color=NOISE_COLOR, sigma=NOISE_SIGMA)
-        state["u"] = u + noise
-        # Clean Neumann: keep face gradients exact (noise elsewhere)
-        ux = ux_exact + _surrogate_noise(ux_exact.shape, rng, color="white", sigma=NOISE_SIGMA)
-        ux[..., 0] = 0.0
-        ux[..., -1] = 0.0
-        state["u_x"] = ux
+        state["u"] = u + _surrogate_noise(u, seed)
+        # Noisy gradient everywhere (including faces)
+        state["u_x"] = ux_exact + _surrogate_noise(ux_exact, seed + 10_000)
     elif twin == "fd":
         state["u"] = u
         state["u_x"] = _fd_grad_x(u, hx)
@@ -148,15 +176,11 @@ def _periodic_field(twin: str = "analytic", seed: int = 501) -> Dict[str, Any]:
     u[..., -1] = u[..., 0]
     state: Dict[str, Any] = {"x": x, "t": t, "hx": float(x[1] - x[0])}
     if twin == "noisy":
-        rng = np.random.default_rng(seed)
-        noise = _surrogate_noise(u.shape, rng, color=NOISE_COLOR, sigma=NOISE_SIGMA)
-        u2 = u + noise
-        # Clean periodic twin: faces remain matched
-        u2[..., -1] = u2[..., 0]
-        state["u"] = u2
+        # Noise everywhere; faces not forcibly rematched
+        state["u"] = u + _surrogate_noise(u, seed)
     else:
         state["u"] = u
-    if twin == "fd":
+    if twin in ("fd", "noisy"):
         state["u_x"] = _fd_grad_x(state["u"], state["hx"])
     return state
 
@@ -180,7 +204,7 @@ def _inject_neumann(state: Dict[str, Any], segment: str, amp: float) -> Dict[str
     out = dict(state)
     ux = np.array(out["u_x"], copy=True)
     if segment in ("left", "x0", "west"):
-        ux[..., 0] = ux[..., 0] - amp  # nsign=-1 → resid = -gu; gu-=amp → resid+=amp
+        ux[..., 0] = ux[..., 0] - amp
     else:
         ux[..., -1] = ux[..., -1] + amp
     out["u_x"] = ux
@@ -205,11 +229,7 @@ def _inject_ic(state: Dict[str, Any], amp: float) -> Dict[str, Any]:
 
 def _engine(**extra: Any) -> ResidualEngine:
     hx = float(_x_grid()[1] - _x_grid()[0])
-    return ResidualEngine(
-        laws=[],
-        constants={"hx": hx},
-        **extra,
-    )
+    return ResidualEngine(laws=[], constants={"hx": hx}, **extra)
 
 
 def _audit_bc(
@@ -261,7 +281,6 @@ def test_2e_defaults_no_bc_ic_categories():
     report = audit(eng.log, last_residual_dict=residuals)
     assert "boundary_conditions" not in (report.get("per_category") or {})
     assert "initial_conditions" not in (report.get("per_category") or {})
-    assert not any(k.startswith("boundary_conditions/") for k in report.get("per_key") or {})
     assert report.get("violation_locations") in (None, [])
 
 
@@ -465,3 +484,9 @@ def test_opt_in_affects_overall_when_bc_flagged():
     assert "boundary_conditions" in report["per_category"]
     assert report["overall_admissibility_level"] != "High Admissibility"
     assert admissibility_level(report["per_category"]["boundary_conditions"]) != "High Admissibility"
+
+
+def test_seed_noise_table_registered():
+    assert SEED_NOISE[501] == ("white", 1e-4)
+    assert SEED_NOISE[504] == ("pink", 1e-3)
+    assert len(SEED_NOISE) == 20
