@@ -118,7 +118,7 @@ Relative distance of the certified interval from `0.01` (0 if `0.01` lies in the
 
 ### Figures
 
-**Figure 1.** Relative deviation from declared `ν = 0.01` at the `1024×256` **stored subsample** (every 8th `x`-node, every 2nd `t`-node). Grey = Moju not identifiable; colour = relative deviation on a symmetric-log scale. Panel (a) Moju; panel (b) certified midpoint.
+**Figure 1.** Relative deviation from declared `ν = 0.01` at the `1024×256` **stored subsample** (every 8th `x`-node, every 2nd `t`-node). Grey = Moju not identifiable; colour = relative deviation on a symmetric-log scale. Panel (a) Moju estimate; panel (b) midpoint of the certified range for the implied viscosity.
 
 ![Burgers implied ν](figures/burgers_implied_nu.png)
 
