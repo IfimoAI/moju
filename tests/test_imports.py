@@ -195,6 +195,8 @@ NEW_2_7_0_MONITOR_EXPORTS = {
     "BoundarySpec",
     "ConservationSpec",
     "InitialConditionSpec",
+    "coverage_pass_threshold",
+    "run_calibrated_patches",
 }
 
 

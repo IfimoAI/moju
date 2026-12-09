@@ -136,6 +136,10 @@ from moju.monitor.types import (
 )
 from moju.monitor.boundary_ic import BoundarySpec, InitialConditionSpec
 from moju.monitor.conservation import ConservationSpec
+from moju.monitor.implied_calibrated_patch import (
+    coverage_pass_threshold,
+    run_calibrated_patches,
+)
 
 __all__ = [
     "audit_meta",
@@ -218,6 +222,8 @@ __all__ = [
     "BoundarySpec",
     "ConservationSpec",
     "InitialConditionSpec",
+    "coverage_pass_threshold",
+    "run_calibrated_patches",
     "ConstitutiveCustomSpec",
     "GroupSpec",
     "KeyDeclaration",

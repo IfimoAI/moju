@@ -4,6 +4,7 @@
 - [Agent interface (JSON / CLI / MCP)](agent-interface.md)
 - [Boundary- and initial-condition audit](boundary-ic-audit.md)
 - [Integral conservation budgets](conservation-budgets.md)
+- [Calibrated patch verdicts](calibrated-patch-verdicts.md)
 
 ## 2.6.0
 - [Per-point error estimates `Y`](implied-error-estimates.md)

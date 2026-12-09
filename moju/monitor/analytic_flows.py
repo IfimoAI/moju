@@ -313,6 +313,44 @@ def cole_hopf_burgers_1d(
     }
 
 
+def advection_diffusion_1d(
+    x: Any,
+    t: Any,
+    *,
+    kappa: float = 0.01,
+    c: float = 0.5,
+    k: float = float(jnp.pi),
+) -> Dict[str, Any]:
+    """
+    1D advection–diffusion exact mode on a periodic-like sinusoid.
+
+    ``u_t + c u_x = kappa u_xx`` with
+    ``u = exp(-k² kappa t) sin(k (x - c t))``.
+    """
+    x = jnp.asarray(x)
+    t = jnp.asarray(t)
+    kap = float(kappa)
+    cc = float(c)
+    kk = float(k)
+    phase = kk * (x - cc * t)
+    decay = jnp.exp(-(kk**2) * kap * t)
+    u = decay * jnp.sin(phase)
+    u_x = decay * kk * jnp.cos(phase)
+    u_xx = - (kk**2) * decay * jnp.sin(phase)
+    # u_t = -k² kappa * u + decay * cos(phase) * (-k c)  from chain rule on phase
+    u_t = (-(kk**2) * kap) * u + decay * jnp.cos(phase) * (-kk * cc)
+    return {
+        "u": u,
+        "u_t": u_t,
+        "u_x": u_x,
+        "u_xx": u_xx,
+        "u_laplacian": u_xx,
+        "kappa": kap,
+        "c": cc,
+        "k": kk,
+    }
+
+
 def fourier_heat_1d(
     x: Any,
     t: Any,

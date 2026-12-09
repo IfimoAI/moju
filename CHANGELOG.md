@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `conservation`, `conservation_budgets` report rows, and taxonomy labels
   `conservation_mass` / `_momentum` / `_energy` with κ=3 error-floor flagging
   (2.7.0 item 3). Defaults unchanged when specs are omitted.
+- Opt-in calibrated patch implied-identifiability
+  (`implied_identifiability="calibrated_patch"`): uniform patches, spectral-tail
+  noise in `Y`, conformal scale `s`, and patch verdicts (2.7.0 item 1). Default
+  remains `"legacy"`.
 
 ## [2.6.0] - 2026-12-09
 
