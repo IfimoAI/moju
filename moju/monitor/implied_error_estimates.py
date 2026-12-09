@@ -707,6 +707,7 @@ def enrich_implied_debug_with_error_estimates(
     if est is None:
         return debug
     out = dict(debug)
+    out["implied_error_value"] = est.value
     out["error_half_width"] = est.error_half_width
     out["truncation_reliable"] = est.truncation_reliable
     out["error_provenance"] = dict(est.error_provenance)
