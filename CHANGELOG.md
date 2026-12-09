@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-09
+
+### Added
+
+- Opt-in per-point implied-parameter error estimates `Y` (`implied_error_estimates=True`,
+  default **False**): Richardson `h/2h/4h` truncation probe + dtype roundoff, with
+  `error_half_width`, `truncation_reliable`, and provenance on implied results (PR A).
+- Opt-in implied verdicts vs a declared parameter and coarse-grid warning
+  (`ρ=0.5`, `f=0.25`) when estimates are enabled (PR C).
+- Optional adapters / loaders behind extras: `moju[torch]`, `moju[neuraloperator]`,
+  `moju[physicsnemo]`, `moju[datasets]` (PR E).
+- Optional training callback `moju.train.MojuAuditCallback` behind `moju[train]` (PR F).
+- Audit report schema **2.0**, HTML writer, and model-card Markdown behind
+  `moju[report]` (PR G).
+- Tutorials under `docs/tutorials/` for estimates, verdicts, legacy gate tuning,
+  adapters, callback, and HTML reports.
+
+### Notes / known limitations
+
+- **`Y` is a diagnostic, not a gate.** Default audits keep the legacy term-fraction
+  identifiability path; published 2.5.0 behaviour is unchanged when estimates are off.
+- On realistic / case-study Burgers fields under the shipped PR A reliability rule,
+  only about **0.3%** of points are `truncation_reliable` on `64×64` and about **5%**
+  on finer stored subsamples — always read the reliability mask.
+- The error-based identifiability gate (plan PR B / §2) was **dropped** after §1b
+  evaluation (`DROP_PR_B`); see `docs/design/2.6.0-pr-a2-results.md`. Redesign tracked
+  in 2.7.0 (issue #59), together with the resolution-consistency audit (plan item D).
+- Residual multi-resolution tooling still has **no residual error bars** in 2.6.0.
+- Case-study JSON on `main` remains documented validation only (not CI-gated).
+- FD roundoff ceilings from 2.5.0 still apply on very fine float64 grids.
+
 ## [2.5.0] - 2026-12-05
 
 ### Added
