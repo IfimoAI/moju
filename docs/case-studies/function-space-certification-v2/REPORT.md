@@ -140,19 +140,19 @@ Same figure: `figures/burgers_implied_nu_identifiability.pdf`, `.svg`, and `.png
 
 Among points Moju marks identifiable, a point **drifts** when `|ν − 0.01| / 0.01` exceeds a threshold, judged separately for Moju’s estimate and the certified midpoint. The comparison covers **only** Moju-identifiable points (about half the nodes), uses the **stored subsample** for the fine grids, and was done **after** the pre-registered analysis (`results/drift_agreement_descriptives.json`).
 
-At a **10%** threshold on `1024×256` (7 760 stored identifiable points): agreement **99.9%**, Cohen’s **κ = 0.998** (3 798 both drift, 3 955 both within 10%, 2 Moju only, 5 certificate only). Same-direction fraction **0.999**. On `256×128` (7 802 points): agreement **99.2%**, **κ = 0.985** (3 813 both drift, 3 929 both within 10%, 29 Moju only, 31 certificate only); same-direction fraction **0.993**. Agreement stays high across thresholds from **0.1%** to **1 000%** (Figure 4 panel b).
+At a **10%** threshold on `1024×256` (7 760 stored identifiable points): agreement **99.9%**, Cohen’s **κ = 0.998** (3 798 both drift, 3 955 both within 10%, 2 Moju only, 5 certificate only). Same-direction fraction **0.999**. On `256×128` (7 802 points): agreement **99.2%**, **κ = 0.985** (3 813 both drift, 3 929 both within 10%, 29 Moju only, 31 certificate only); same-direction fraction **0.993**. Agreement stays high across thresholds from **0.1%** to **1 000%** (Figure 5).
 
-**Figure 4.** Drift-flag agreement between Moju and the certified midpoint on stored identifiable points. Panel (a) confusion matrix at a 10% threshold on `1024×256`; panel (b) Cohen’s κ vs threshold for `256×128` and `1024×256`.
-
-![Burgers implied ν drift agreement](figures/burgers_implied_nu_drift_agreement.png)
-
-Same figure: `figures/burgers_implied_nu_drift_agreement.pdf`, `.svg`, and `.png` at 300 dpi.
-
-**Figure 5.** Single-panel confusion matrix at the same 10% threshold on the `1024×256` stored subsample (for sharing).
+**Figure 4.** Confusion matrix at a 10% drift threshold on the `1024×256` stored identifiable subsample (Moju vs certified midpoint).
 
 ![Burgers implied ν drift confusion](figures/burgers_implied_nu_drift_confusion.png)
 
 Same figure: `figures/burgers_implied_nu_drift_confusion.pdf`, `.svg`, and `.png` at 300 dpi.
+
+**Figure 5.** Cohen’s κ between Moju and the certified midpoint vs drift threshold on stored identifiable points (`256×128` and `1024×256`).
+
+![Burgers implied ν drift thresholds](figures/burgers_implied_nu_drift_thresholds.png)
+
+Same figure: `figures/burgers_implied_nu_drift_thresholds.pdf`, `.svg`, and `.png` at 300 dpi.
 
 ---
 
