@@ -72,6 +72,11 @@ from moju.monitor.implied_error_estimates import (
     ImpliedErrorEstimate,
     estimate_implied_error,
 )
+from moju.monitor.implied_verdicts import (
+    MojuCoarseGridWarning,
+    coarse_grid_warning_stats,
+    compute_verdicts,
+)
 from moju.monitor.model_derived_registry import (
     MODEL_DERIVED_REGISTRY,
     ModelDerivedBridge,
@@ -117,6 +122,7 @@ from moju.monitor.tiers import (
     tier_for_score,
     tier_rank,
 )
+from moju.monitor.report_html import write_audit_html, write_model_card_snippet
 from moju.monitor.types import (
     REPORT_SCHEMA_VERSION,
     AuditReport,
@@ -177,6 +183,9 @@ __all__ = [
     "ImpliedPropertyResult",
     "ImpliedErrorEstimate",
     "estimate_implied_error",
+    "MojuCoarseGridWarning",
+    "coarse_grid_warning_stats",
+    "compute_verdicts",
     "effective_audit_specs_for_fragment",
     "law_implied_unsupported_reasons",
     "list_laws_with_implied_diagnostics",
@@ -200,6 +209,8 @@ __all__ = [
     "tier_for_score",
     "tier_rank",
     "REPORT_SCHEMA_VERSION",
+    "write_audit_html",
+    "write_model_card_snippet",
     "AuditReport",
     "BoundCheck",
     "ConstitutiveCustomSpec",

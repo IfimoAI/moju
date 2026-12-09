@@ -1,0 +1,9 @@
+# Moju 2.6.0 tutorials
+
+- [Per-point error estimates `Y`](implied-error-estimates.md)
+- [Implied verdicts + coarse-grid warning](implied-verdicts-and-coarse-grid.md)
+- [Tuning the legacy identifiability gate](tuning-implied-identifiability-gate.md)
+- [Adapters and dataset loaders](adapters-and-datasets.md)
+- [Training callback](moju-audit-callback.md)
+- [HTML report / model card](audit-html-report.md)
+- [Deferred to 2.7.0](deferred-2.7.0.md)
