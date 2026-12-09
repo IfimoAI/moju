@@ -656,6 +656,11 @@ def _state_derived_scale_per_key(
             out[k] = float(jax.device_get(scale)) if to_python else float(scale)
             sources[k] = "state_derived"
             continue
+        if prefix == "conservation":
+            # Residual is |imbalance|/error_floor already; keep scale_k = 1.
+            out[k] = 1.0
+            sources[k] = "conservation_floor"
+            continue
         out[k] = _default_unit_scale_k(to_python=to_python)
         sources[k] = "fixed"
     return out, sources
@@ -1307,6 +1312,23 @@ def audit(
             {str(loc.get("failure_type")) for loc in locs if loc.get("failure_type")}
         )
         report["failure_types"] = ftypes if ftypes else all_types
+    if log and log[-1].get("conservation_budgets"):
+        budgets = list(log[-1]["conservation_budgets"])
+        # Enrich with score / level from per_key
+        for b in budgets:
+            rk = b.get("residual_key")
+            rep = (last_report_per_key or {}).get(rk) if rk else None
+            if isinstance(rep, dict):
+                b["r_norm"] = rep.get("r_norm")
+                b["score"] = rep.get("admissibility_score")
+                b["admissibility_level"] = rep.get("admissibility_level")
+        report["conservation_budgets"] = budgets
+        log[-1]["conservation_budgets"] = budgets
+        cons_types = sorted(
+            {str(b.get("failure_type")) for b in budgets if b.get("failure_type")}
+        )
+        prev = list(report.get("failure_types") or [])
+        report["failure_types"] = sorted(set(prev) | set(cons_types))
     if log[-1].get("derivative_provenance"):
         report["derivative_provenance"] = dict(log[-1]["derivative_provenance"])
     if log[-1].get("law_sources"):
@@ -2493,6 +2515,7 @@ class ResidualEngine:
         region_min_points: Optional[int] = None,
         boundary_specs: Optional[Sequence[Any]] = None,
         initial_condition_specs: Optional[Sequence[Any]] = None,
+        conservation_specs: Optional[Sequence[Any]] = None,
     ):
         law_implied_enabled = bool(law_implied_audits)
         implied_err_enabled = bool(implied_error_estimates)
@@ -2538,6 +2561,7 @@ class ResidualEngine:
         self.implied_error_estimates = bool(implied_err_enabled)
         self.boundary_specs = list(boundary_specs or [])
         self.initial_condition_specs = list(initial_condition_specs or [])
+        self.conservation_specs = list(conservation_specs or [])
         self.laws_spec = resolve_law_specs(specs_to_engine_dicts(laws))
         self.groups_spec = specs_to_engine_dicts(groups)
         self.constitutive_audit = specs_to_engine_dicts(constitutive_audit)
@@ -3463,6 +3487,17 @@ class ResidualEngine:
                 constants=self.constants,
             )
 
+        conservation_budgets = []
+        if self.conservation_specs:
+            from moju.monitor.conservation import attach_conservation_residuals
+
+            conservation_budgets = attach_conservation_residuals(
+                residuals,
+                merged,
+                conservation_specs=self.conservation_specs,
+                constants=self.constants,
+            )
+
         if ref_for_audits is not None:
             state_ref_built = _maybe_nd_convert(
                 self._state_builder(_state_ref_raw_after_derived(ref_for_audits))
@@ -4071,6 +4106,8 @@ class ResidualEngine:
 
         if violation_locations:
             entry["violation_locations"] = list(violation_locations)
+        if conservation_budgets:
+            entry["conservation_budgets"] = list(conservation_budgets)
 
         return residuals, entry
 

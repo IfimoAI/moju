@@ -135,6 +135,7 @@ from moju.monitor.types import (
     report_json_schema,
 )
 from moju.monitor.boundary_ic import BoundarySpec, InitialConditionSpec
+from moju.monitor.conservation import ConservationSpec
 
 __all__ = [
     "audit_meta",
@@ -215,6 +216,7 @@ __all__ = [
     "AuditReport",
     "BoundCheck",
     "BoundarySpec",
+    "ConservationSpec",
     "InitialConditionSpec",
     "ConstitutiveCustomSpec",
     "GroupSpec",

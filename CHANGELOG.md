@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `boundary_conditions` / `initial_conditions`, taxonomy `failure_type` labels,
   and `violation_locations` on schema 2.1 reports (2.7.0 item 2). Defaults
   unchanged when specs are omitted.
+- Opt-in integral conservation budgets (`ConservationSpec`): category
+  `conservation`, `conservation_budgets` report rows, and taxonomy labels
+  `conservation_mass` / `_momentum` / `_energy` with κ=3 error-floor flagging
+  (2.7.0 item 3). Defaults unchanged when specs are omitted.
 
 ## [2.6.0] - 2026-12-09
 
