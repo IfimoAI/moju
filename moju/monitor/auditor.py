@@ -712,7 +712,7 @@ def _compute_log_step_metrics(
         return []
     first_rms = log[0].get("rms", {})
     out: List[Dict[str, Any]] = []
-    category_buckets = ("laws", "constitutive", "scaling", "data")
+    category_buckets = ("laws", "constitutive", "scaling", "data", "boundary_conditions", "initial_conditions", "conservation")
     for entry in log:
         rms = entry.get("rms", {})
         r_max = entry.get("r_max") or {}
@@ -1278,6 +1278,35 @@ def audit(
         "monitor_run_mode": (log[-1].get("run_mode") if log else None),
         "implied_scoring_settings": dict(log[-1]["implied_scoring_settings"]),
     }
+    if log and log[-1].get("violation_locations"):
+        from moju.monitor.boundary_ic import enrich_violation_locations
+
+        locs = enrich_violation_locations(
+            log[-1]["violation_locations"], last_report_per_key
+        )
+        report["violation_locations"] = locs
+        log[-1]["violation_locations"] = locs
+        ftypes = sorted(
+            {
+                str(loc.get("failure_type"))
+                for loc in locs
+                if loc.get("failure_type")
+                and (
+                    (
+                        loc.get("admissibility_level") not in (None, "High Admissibility")
+                    )
+                    or (
+                        loc.get("score") is not None
+                        and float(loc["score"]) < float(ADM_HIGH_THRESHOLD)
+                    )
+                )
+            }
+        )
+        # Always expose taxonomy labels present on the opt-in residual set
+        all_types = sorted(
+            {str(loc.get("failure_type")) for loc in locs if loc.get("failure_type")}
+        )
+        report["failure_types"] = ftypes if ftypes else all_types
     if log[-1].get("derivative_provenance"):
         report["derivative_provenance"] = dict(log[-1]["derivative_provenance"])
     if log[-1].get("law_sources"):
@@ -2462,6 +2491,8 @@ class ResidualEngine:
         regions: Any = None,
         region_names: Optional[Mapping[Any, str]] = None,
         region_min_points: Optional[int] = None,
+        boundary_specs: Optional[Sequence[Any]] = None,
+        initial_condition_specs: Optional[Sequence[Any]] = None,
     ):
         law_implied_enabled = bool(law_implied_audits)
         implied_err_enabled = bool(implied_error_estimates)
@@ -2505,6 +2536,8 @@ class ResidualEngine:
 
         self.constants = dict(constants or {})
         self.implied_error_estimates = bool(implied_err_enabled)
+        self.boundary_specs = list(boundary_specs or [])
+        self.initial_condition_specs = list(initial_condition_specs or [])
         self.laws_spec = resolve_law_specs(specs_to_engine_dicts(laws))
         self.groups_spec = specs_to_engine_dicts(groups)
         self.constitutive_audit = specs_to_engine_dicts(constitutive_audit)
@@ -3418,6 +3451,18 @@ class ResidualEngine:
             # Sidecar (not part of the flattened/log residuals; surfaced for visualisation)
             residuals["closure_debug"] = closure_debug
 
+        violation_locations = []
+        if self.boundary_specs or self.initial_condition_specs:
+            from moju.monitor.boundary_ic import attach_boundary_ic_residuals
+
+            violation_locations = attach_boundary_ic_residuals(
+                residuals,
+                merged,
+                boundary_specs=self.boundary_specs,
+                initial_condition_specs=self.initial_condition_specs,
+                constants=self.constants,
+            )
+
         if ref_for_audits is not None:
             state_ref_built = _maybe_nd_convert(
                 self._state_builder(_state_ref_raw_after_derived(ref_for_audits))
@@ -4023,6 +4068,9 @@ class ResidualEngine:
                     n_global,
                     float(implied_scoring_opts.get("implied_percentile", 95.0)),
                 )
+
+        if violation_locations:
+            entry["violation_locations"] = list(violation_locations)
 
         return residuals, entry
 

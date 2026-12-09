@@ -32,6 +32,9 @@ _CATEGORY_LABELS: Dict[str, str] = {
     "constitutive": "Constitutive",
     "data": "Data",
     "scaling": "Scaling",
+    "boundary_conditions": "Boundary conditions",
+    "initial_conditions": "Initial conditions",
+    "conservation": "Conservation",
 }
 
 

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in boundary- and initial-condition audit (`BoundarySpec` /
+  `InitialConditionSpec` on `ResidualEngine`): categories
+  `boundary_conditions` / `initial_conditions`, taxonomy `failure_type` labels,
+  and `violation_locations` on schema 2.1 reports (2.7.0 item 2). Defaults
+  unchanged when specs are omitted.
+
 ## [2.6.0] - 2026-12-09
 
 ### Added

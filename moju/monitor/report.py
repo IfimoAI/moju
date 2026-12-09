@@ -26,6 +26,9 @@ _CATEGORY_HEADERS: Dict[str, str] = {
     "constitutive": "Constitutive relations",
     "scaling": "Scaling and similarity",
     "data": "Data",
+    "boundary_conditions": "Boundary conditions",
+    "initial_conditions": "Initial conditions",
+    "conservation": "Conservation",
     "groups": "Scaling and similarity (legacy key)",
     "models": "Constitutive (legacy key)",
 }

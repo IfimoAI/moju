@@ -134,6 +134,7 @@ from moju.monitor.types import (
     Scoring,
     report_json_schema,
 )
+from moju.monitor.boundary_ic import BoundarySpec, InitialConditionSpec
 
 __all__ = [
     "audit_meta",
@@ -213,6 +214,8 @@ __all__ = [
     "write_model_card_snippet",
     "AuditReport",
     "BoundCheck",
+    "BoundarySpec",
+    "InitialConditionSpec",
     "ConstitutiveCustomSpec",
     "GroupSpec",
     "KeyDeclaration",

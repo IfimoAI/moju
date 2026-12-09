@@ -1,0 +1,467 @@
+"""
+§2 acceptance: boundary- and initial-condition audit (Moju 2.7.0 item 2).
+
+Pre-registered (docs/design/2.7.0-plan.md §2.3–2.5):
+- Seeds ``501…520``
+- ε_ref = 1e-2 (BC residual scale / R_norm gauge)
+- Amplitude grid ``{0.5, 1, 2, 5, 10} × ε_ref``
+- Clean twin classes: analytic, FD (Path-B / stencil grads), noisy (σ registered below)
+- Criteria 2A–2F
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Mapping, Sequence, Tuple
+
+import jax.numpy as jnp
+import numpy as np
+import pytest
+
+from moju.monitor import (
+    BoundarySpec,
+    InitialConditionSpec,
+    ResidualEngine,
+    admissibility_level,
+    audit,
+)
+from moju.monitor.auditor import ADM_HIGH_THRESHOLD, DEFAULT_NONDIM_R_NORM_SCALE_K
+from moju.monitor.boundary_ic import (
+    FAILURE_DIRICHLET,
+    FAILURE_IC,
+    FAILURE_NEUMANN,
+    FAILURE_NOSLIP,
+    FAILURE_PERIODIC,
+)
+from moju.monitor.fd_stencils import diff1_uniform
+
+# --- Pre-registered fixture constants (do not retune after results) ---
+EPS_REF = float(DEFAULT_NONDIM_R_NORM_SCALE_K)  # 1e-2
+AMPLITUDES = (0.5, 1.0, 2.0, 5.0, 10.0)  # × ε_ref
+SEEDS = list(range(501, 521))
+NX = 128
+NT = 8
+NOISE_SIGMA = 1.0e-4  # surrogate-like; keeps clean noisy twins under High
+NOISE_COLOR = "pink"
+TAXONOMY = {
+    FAILURE_DIRICHLET,
+    FAILURE_NEUMANN,
+    FAILURE_PERIODIC,
+    FAILURE_NOSLIP,
+    FAILURE_IC,
+}
+
+
+def _x_grid(n: int = NX) -> np.ndarray:
+    return np.linspace(0.0, 1.0, n)
+
+
+def _t_grid(n: int = NT) -> np.ndarray:
+    return np.linspace(0.0, 0.1, n)
+
+
+def _surrogate_noise(
+    shape: Tuple[int, ...],
+    rng: np.random.Generator,
+    *,
+    color: str,
+    sigma: float,
+) -> np.ndarray:
+    white = rng.normal(0.0, sigma, size=shape)
+    if color == "white":
+        return white
+    pink = np.cumsum(white, axis=-1)
+    s = float(np.std(pink)) or 1.0
+    return pink * (sigma / s)
+
+
+def _fd_grad_x(u: np.ndarray, hx: float) -> np.ndarray:
+    """Finite-difference ∂x on (nt, nx) via Moju stencil (FD twin)."""
+    arr = jnp.asarray(u)
+    # diff1_uniform expects last axis = x
+    return np.asarray(diff1_uniform(arr, float(hx), axis=-1, order=4))
+
+
+def _dirichlet_field(twin: str = "analytic", seed: int = 501) -> Dict[str, Any]:
+    """u = sin(πx) e^{-t}; Dirichlet 0 at both ends; IC = sin(πx)."""
+    x = _x_grid()
+    t = _t_grid()
+    T, X = np.meshgrid(t, x, indexing="ij")
+    u = np.sin(np.pi * X) * np.exp(-T)
+    hx = float(x[1] - x[0])
+    state: Dict[str, Any] = {
+        "x": x,
+        "t": t,
+        "u_ic": np.sin(np.pi * x),
+        "hx": hx,
+    }
+    if twin == "noisy":
+        rng = np.random.default_rng(seed)
+        noise = _surrogate_noise(u.shape, rng, color=NOISE_COLOR, sigma=NOISE_SIGMA)
+        # Clean twin: BC/IC remain satisfied; noise is interior / later times only
+        u_n = u + noise
+        u_n[0, ...] = np.sin(np.pi * x)  # exact IC
+        u_n[..., 0] = 0.0
+        u_n[..., -1] = 0.0
+        state["u"] = u_n
+    else:
+        state["u"] = u
+    if twin == "fd":
+        state["u_x"] = _fd_grad_x(state["u"], hx)
+    elif twin == "analytic":
+        state["u_x"] = np.pi * np.cos(np.pi * X) * np.exp(-T)
+    return state
+
+
+def _neumann_field(twin: str = "analytic", seed: int = 501) -> Dict[str, Any]:
+    """u = cos(πx); homogeneous Neumann at both ends (∂x u = 0)."""
+    x = _x_grid()
+    t = _t_grid()
+    T, X = np.meshgrid(t, x, indexing="ij")
+    u = np.cos(np.pi * X) * np.ones_like(T)
+    ux_exact = -np.pi * np.sin(np.pi * X) * np.ones_like(T)
+    hx = float(x[1] - x[0])
+    state: Dict[str, Any] = {"x": x, "t": t, "hx": hx}
+    if twin == "noisy":
+        rng = np.random.default_rng(seed)
+        noise = _surrogate_noise(u.shape, rng, color=NOISE_COLOR, sigma=NOISE_SIGMA)
+        state["u"] = u + noise
+        # Clean Neumann: keep face gradients exact (noise elsewhere)
+        ux = ux_exact + _surrogate_noise(ux_exact.shape, rng, color="white", sigma=NOISE_SIGMA)
+        ux[..., 0] = 0.0
+        ux[..., -1] = 0.0
+        state["u_x"] = ux
+    elif twin == "fd":
+        state["u"] = u
+        state["u_x"] = _fd_grad_x(u, hx)
+    else:
+        state["u"] = u
+        state["u_x"] = ux_exact
+    return state
+
+
+def _periodic_field(twin: str = "analytic", seed: int = 501) -> Dict[str, Any]:
+    x = _x_grid()
+    t = _t_grid()
+    T, X = np.meshgrid(t, x, indexing="ij")
+    u = np.sin(2.0 * np.pi * X) * np.exp(-0.5 * T)
+    u = u.copy()
+    u[..., -1] = u[..., 0]
+    state: Dict[str, Any] = {"x": x, "t": t, "hx": float(x[1] - x[0])}
+    if twin == "noisy":
+        rng = np.random.default_rng(seed)
+        noise = _surrogate_noise(u.shape, rng, color=NOISE_COLOR, sigma=NOISE_SIGMA)
+        u2 = u + noise
+        # Clean periodic twin: faces remain matched
+        u2[..., -1] = u2[..., 0]
+        state["u"] = u2
+    else:
+        state["u"] = u
+    if twin == "fd":
+        state["u_x"] = _fd_grad_x(state["u"], state["hx"])
+    return state
+
+
+def _noslip_field(twin: str = "analytic", seed: int = 501) -> Dict[str, Any]:
+    return _dirichlet_field(twin=twin, seed=seed)
+
+
+def _inject_dirichlet(state: Dict[str, Any], segment: str, amp: float) -> Dict[str, Any]:
+    out = dict(state)
+    u = np.array(out["u"], copy=True)
+    if segment in ("left", "x0", "west"):
+        u[..., 0] = u[..., 0] + amp
+    else:
+        u[..., -1] = u[..., -1] + amp
+    out["u"] = u
+    return out
+
+
+def _inject_neumann(state: Dict[str, Any], segment: str, amp: float) -> Dict[str, Any]:
+    out = dict(state)
+    ux = np.array(out["u_x"], copy=True)
+    if segment in ("left", "x0", "west"):
+        ux[..., 0] = ux[..., 0] - amp  # nsign=-1 → resid = -gu; gu-=amp → resid+=amp
+    else:
+        ux[..., -1] = ux[..., -1] + amp
+    out["u_x"] = ux
+    return out
+
+
+def _inject_periodic(state: Dict[str, Any], amp: float) -> Dict[str, Any]:
+    out = dict(state)
+    u = np.array(out["u"], copy=True)
+    u[..., 0] = u[..., 0] + amp
+    out["u"] = u
+    return out
+
+
+def _inject_ic(state: Dict[str, Any], amp: float) -> Dict[str, Any]:
+    out = dict(state)
+    u = np.array(out["u"], copy=True)
+    u[0, ...] = u[0, ...] + amp
+    out["u"] = u
+    return out
+
+
+def _engine(**extra: Any) -> ResidualEngine:
+    hx = float(_x_grid()[1] - _x_grid()[0])
+    return ResidualEngine(
+        laws=[],
+        constants={"hx": hx},
+        **extra,
+    )
+
+
+def _audit_bc(
+    state: Dict[str, Any],
+    boundary_specs: Sequence[Any],
+    ic_specs: Sequence[Any] | None = None,
+) -> Dict[str, Any]:
+    eng = _engine(
+        boundary_specs=list(boundary_specs),
+        initial_condition_specs=list(ic_specs or []),
+    )
+    residuals = eng.compute_residuals(state, run_mode="eval", weighted_norms=False)
+    return audit(eng.log, last_residual_dict=residuals)
+
+
+def _bc_keys(report: Mapping[str, Any]) -> List[str]:
+    return [
+        k
+        for k in (report.get("per_key") or {})
+        if k.startswith("boundary_conditions/") or k.startswith("initial_conditions/")
+    ]
+
+
+def _is_flagged(row: Mapping[str, Any]) -> bool:
+    level = row.get("admissibility_level")
+    if level is not None and level != "High Admissibility":
+        return True
+    score = row.get("admissibility_score")
+    if score is None:
+        return False
+    try:
+        return float(score) < float(ADM_HIGH_THRESHOLD)
+    except (TypeError, ValueError):
+        return True
+
+
+def _sample_flag_rate(report: Mapping[str, Any]) -> Tuple[float, int, int]:
+    keys = _bc_keys(report)
+    if not keys:
+        return 0.0, 0, 0
+    flagged = sum(1 for k in keys if _is_flagged(report["per_key"][k]))
+    return flagged / len(keys), flagged, len(keys)
+
+
+def test_2e_defaults_no_bc_ic_categories():
+    state = _dirichlet_field("analytic", 501)
+    eng = _engine()
+    residuals = eng.compute_residuals(state, run_mode="eval", weighted_norms=False)
+    report = audit(eng.log, last_residual_dict=residuals)
+    assert "boundary_conditions" not in (report.get("per_category") or {})
+    assert "initial_conditions" not in (report.get("per_category") or {})
+    assert not any(k.startswith("boundary_conditions/") for k in report.get("per_key") or {})
+    assert report.get("violation_locations") in (None, [])
+
+
+@pytest.mark.parametrize("twin", ["analytic", "fd", "noisy"])
+def test_2c_false_alarm_rate(twin: str):
+    flagged_units = 0
+    total_units = 0
+    for seed in SEEDS[:10]:
+        st = _dirichlet_field(twin, seed)
+        report = _audit_bc(
+            st,
+            [
+                BoundarySpec("dirichlet", "left", 0.0, state_key="u"),
+                BoundarySpec("dirichlet", "right", 0.0, state_key="u"),
+            ],
+            [InitialConditionSpec("u", st["u_ic"], t0=0.0)],
+        )
+        _, f, n = _sample_flag_rate(report)
+        flagged_units += f
+        total_units += n
+
+        st_n = _neumann_field(twin, seed)
+        report_n = _audit_bc(
+            st_n,
+            [
+                BoundarySpec("neumann", "left", 0.0, state_key="u"),
+                BoundarySpec("neumann", "right", 0.0, state_key="u"),
+            ],
+        )
+        _, f, n = _sample_flag_rate(report_n)
+        flagged_units += f
+        total_units += n
+
+        st_p = _periodic_field(twin, seed)
+        report_p = _audit_bc(st_p, [BoundarySpec("periodic", "left", 0.0, state_key="u")])
+        _, f, n = _sample_flag_rate(report_p)
+        flagged_units += f
+        total_units += n
+
+        st_s = _noslip_field(twin, seed)
+        report_s = _audit_bc(st_s, [BoundarySpec("noslip", "left", 0.0, state_key="u")])
+        _, f, n = _sample_flag_rate(report_s)
+        flagged_units += f
+        total_units += n
+
+    assert total_units > 0
+    far = flagged_units / total_units
+    assert far <= 0.02, f"2C fail on twin={twin}: false-alarm rate {far:.4f} > 0.02"
+
+
+def _detection_suite(twin: str) -> Dict[str, Any]:
+    det_ge3: List[bool] = []
+    det_1x: List[bool] = []
+    loc_ok: List[bool] = []
+    taxonomy_ok: List[bool] = []
+
+    for seed in SEEDS[:8]:
+        for amp_mult in AMPLITUDES:
+            amp = amp_mult * EPS_REF
+
+            st = _inject_dirichlet(_dirichlet_field(twin, seed), "left", amp)
+            report = _audit_bc(
+                st,
+                [
+                    BoundarySpec("dirichlet", "left", 0.0, state_key="u"),
+                    BoundarySpec("dirichlet", "right", 0.0, state_key="u"),
+                ],
+            )
+            left_key = "boundary_conditions/left/dirichlet"
+            flagged = _is_flagged(report["per_key"][left_key])
+            if amp_mult >= 3.0:
+                det_ge3.append(flagged)
+                locs = report.get("violation_locations") or []
+                loc_ok.append(
+                    any(
+                        loc.get("segment") == "left"
+                        and loc.get("failure_type") == FAILURE_DIRICHLET
+                        for loc in locs
+                    )
+                    if flagged
+                    else False
+                )
+                taxonomy_ok.extend(loc.get("failure_type") in TAXONOMY for loc in locs)
+            if abs(amp_mult - 1.0) < 1e-12:
+                det_1x.append(flagged)
+
+            st_n = _inject_neumann(_neumann_field(twin, seed), "right", amp)
+            report_n = _audit_bc(
+                st_n,
+                [
+                    BoundarySpec("neumann", "left", 0.0, state_key="u"),
+                    BoundarySpec("neumann", "right", 0.0, state_key="u"),
+                ],
+            )
+            right_key = "boundary_conditions/right/neumann"
+            flagged_n = _is_flagged(report_n["per_key"][right_key])
+            if amp_mult >= 3.0:
+                det_ge3.append(flagged_n)
+                locs = report_n.get("violation_locations") or []
+                loc_ok.append(
+                    any(
+                        loc.get("segment") == "right"
+                        and loc.get("failure_type") == FAILURE_NEUMANN
+                        for loc in locs
+                    )
+                    if flagged_n
+                    else False
+                )
+                taxonomy_ok.extend(loc.get("failure_type") in TAXONOMY for loc in locs)
+            if abs(amp_mult - 1.0) < 1e-12:
+                det_1x.append(flagged_n)
+
+            st_p = _inject_periodic(_periodic_field(twin, seed), amp)
+            report_p = _audit_bc(
+                st_p, [BoundarySpec("periodic", "left", 0.0, state_key="u")]
+            )
+            pkeys = [k for k in report_p["per_key"] if k.startswith("boundary_conditions/")]
+            flagged_p = any(_is_flagged(report_p["per_key"][k]) for k in pkeys)
+            if amp_mult >= 3.0:
+                det_ge3.append(flagged_p)
+                locs = report_p.get("violation_locations") or []
+                loc_ok.append(
+                    any(loc.get("failure_type") == FAILURE_PERIODIC for loc in locs)
+                    if flagged_p
+                    else False
+                )
+                taxonomy_ok.extend(loc.get("failure_type") in TAXONOMY for loc in locs)
+            if abs(amp_mult - 1.0) < 1e-12:
+                det_1x.append(flagged_p)
+
+            base_i = _dirichlet_field(twin, seed)
+            st_i = _inject_ic(base_i, amp)
+            report_i = _audit_bc(
+                st_i,
+                [BoundarySpec("dirichlet", "left", 0.0, state_key="u")],
+                [InitialConditionSpec("u", base_i["u_ic"], t0=0.0)],
+            )
+            ik = "initial_conditions/u"
+            flagged_i = _is_flagged(report_i["per_key"][ik])
+            if amp_mult >= 3.0:
+                det_ge3.append(flagged_i)
+                locs = report_i.get("violation_locations") or []
+                loc_ok.append(
+                    any(loc.get("failure_type") == FAILURE_IC for loc in locs)
+                    if flagged_i
+                    else False
+                )
+                taxonomy_ok.extend(loc.get("failure_type") in TAXONOMY for loc in locs)
+            if abs(amp_mult - 1.0) < 1e-12:
+                det_1x.append(flagged_i)
+
+            st_s = _inject_dirichlet(_noslip_field(twin, seed), "left", amp)
+            report_s = _audit_bc(st_s, [BoundarySpec("noslip", "left", 0.0, state_key="u")])
+            sk = "boundary_conditions/left/noslip"
+            flagged_s = _is_flagged(report_s["per_key"][sk])
+            if amp_mult >= 3.0:
+                det_ge3.append(flagged_s)
+                locs = report_s.get("violation_locations") or []
+                loc_ok.append(
+                    any(
+                        loc.get("failure_type") == FAILURE_NOSLIP
+                        and loc.get("segment") == "left"
+                        for loc in locs
+                    )
+                    if flagged_s
+                    else False
+                )
+                taxonomy_ok.extend(loc.get("failure_type") in TAXONOMY for loc in locs)
+            if abs(amp_mult - 1.0) < 1e-12:
+                det_1x.append(flagged_s)
+
+    return {
+        "det_ge3": float(np.mean(det_ge3)) if det_ge3 else 0.0,
+        "det_1x": float(np.mean(det_1x)) if det_1x else 0.0,
+        "loc": float(np.mean(loc_ok)) if loc_ok else 0.0,
+        "tax": float(np.mean(taxonomy_ok)) if taxonomy_ok else 0.0,
+        "n_ge3": len(det_ge3),
+        "n_1x": len(det_1x),
+    }
+
+
+@pytest.mark.parametrize("twin", ["analytic", "fd", "noisy"])
+def test_2a_2b_2d_2f_detection_localisation_taxonomy(twin: str):
+    stats = _detection_suite(twin)
+    assert stats["n_ge3"] > 0 and stats["n_1x"] > 0
+    assert stats["det_ge3"] >= 0.95, f"2A fail twin={twin}: {stats['det_ge3']:.3f}"
+    assert stats["det_1x"] >= 0.80, f"2B fail twin={twin}: {stats['det_1x']:.3f}"
+    assert stats["loc"] >= 0.90, f"2D fail twin={twin}: {stats['loc']:.3f}"
+    assert stats["tax"] >= 1.0 - 1e-12, f"2F fail twin={twin}: {stats['tax']:.3f}"
+
+
+def test_opt_in_affects_overall_when_bc_flagged():
+    st = _inject_dirichlet(_dirichlet_field("analytic", 501), "left", 10.0 * EPS_REF)
+    report = _audit_bc(
+        st,
+        [
+            BoundarySpec("dirichlet", "left", 0.0, state_key="u"),
+            BoundarySpec("dirichlet", "right", 0.0, state_key="u"),
+        ],
+    )
+    assert "boundary_conditions" in report["per_category"]
+    assert report["overall_admissibility_level"] != "High Admissibility"
+    assert admissibility_level(report["per_category"]["boundary_conditions"]) != "High Admissibility"
