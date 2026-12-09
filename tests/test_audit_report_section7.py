@@ -84,7 +84,7 @@ def _validate(report):
 
 
 def test_schema_version_is_2_0():
-    assert REPORT_SCHEMA_VERSION == "2.0"
+    assert REPORT_SCHEMA_VERSION == "2.1"
 
 
 def test_section7_schema_with_estimates_and_warning():
