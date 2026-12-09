@@ -56,7 +56,12 @@ studio = [
     "netCDF4>=1.6.0",
 ]
 torch = ["torch>=2.0.0"]
-dev = ["pytest", "black", "ruff"]
+neuraloperator = ["neuraloperator>=0.3.0"]
+physicsnemo = []  # PhysicsNeMo install is environment-specific; adapter imports optionally
+datasets = ["requests>=2.28.0", "h5py>=3.8.0"]
+report = ["matplotlib>=3.7.0", "jsonschema>=4.17.0"]
+train = ["tensorboard>=2.12.0"]
+dev = ["pytest", "black", "ruff", "jsonschema>=4.17.0", "matplotlib>=3.7.0"]
 
 [project.urls]
 Homepage = "https://ifimoai.github.io/moju/"
