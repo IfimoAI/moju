@@ -1286,6 +1286,16 @@ def audit(
         report["implied_identifiability"] = dict(log[-1]["implied_identifiability"])
     if log[-1].get("implied_scoring"):
         report["implied_scoring"] = dict(log[-1]["implied_scoring"])
+    if log[-1].get("coarse_grid_warning"):
+        report["coarse_grid_warning"] = dict(log[-1]["coarse_grid_warning"])
+    elif last_residual_dict is not None:
+        # Pull first available coarse-grid warning from closure_debug (estimates on).
+        cd = last_residual_dict.get("closure_debug") or {}
+        if isinstance(cd, dict):
+            for _bn, _dbg in cd.items():
+                if isinstance(_dbg, dict) and isinstance(_dbg.get("coarse_grid_warning"), dict):
+                    report["coarse_grid_warning"] = dict(_dbg["coarse_grid_warning"])
+                    break
     if log[-1].get("region_results"):
         report["region_results"] = log[-1]["region_results"]
 
@@ -3351,6 +3361,24 @@ class ResidualEngine:
                                 law_name=law_name,
                                 fd_order=fd_order,
                                 periodic=periodic,
+                            )
+                            from moju.monitor.implied_verdicts import (
+                                enrich_debug_with_verdicts,
+                            )
+
+                            rho = float(
+                                self.constants.get("coarse_grid_warning_rho", 0.5)
+                            )
+                            f_cg = float(
+                                self.constants.get("coarse_grid_warning_f", 0.25)
+                            )
+                            debug = enrich_debug_with_verdicts(
+                                debug,
+                                constants=self.constants,
+                                law_name=law_name,
+                                rho=rho,
+                                f=f_cg,
+                                emit_warning=True,
                             )
                         debug_collector[base] = debug
 
