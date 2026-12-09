@@ -132,7 +132,7 @@ def test_monitor_module_has_all():
         "enrich_derived_state_from_constitutive_audits",
         "pretty_residual_key",
         "pretty_category_name",
-    } | NEW_1_2_0_MONITOR_EXPORTS | NEW_1_4_0_MONITOR_EXPORTS | NEW_2_0_MONITOR_EXPORTS
+    } | NEW_1_2_0_MONITOR_EXPORTS | NEW_1_4_0_MONITOR_EXPORTS | NEW_2_0_MONITOR_EXPORTS | NEW_2_6_0_MONITOR_EXPORTS
 
 
 NEW_1_2_0_MONITOR_EXPORTS = {
@@ -181,6 +181,14 @@ NEW_2_0_MONITOR_EXPORTS = {
     "fill_vector_grad_lap_polar",
     "mapping_metrics_2d",
     "build_resolution_sensor_report",
+}
+
+NEW_2_6_0_MONITOR_EXPORTS = {
+    "MojuCoarseGridWarning",
+    "coarse_grid_warning_stats",
+    "compute_verdicts",
+    "write_audit_html",
+    "write_model_card_snippet",
 }
 
 
