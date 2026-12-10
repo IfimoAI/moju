@@ -1,0 +1,148 @@
+{
+  "run_manifest": {
+    "code_sha_at_start": "01a09b03d00512d1d8897884f2a07f364decef56",
+    "plan_sha": "c339b703facae5ce16fb046b9ab76909415e2119",
+    "started_utc": "2026-12-10T06:10:06.333830+00:00",
+    "seed_sets": {
+      "primary": [
+        2841,
+        2842,
+        2843,
+        2844,
+        2845,
+        2846,
+        2847,
+        2848,
+        2849,
+        2850,
+        2851,
+        2852,
+        2853,
+        2854,
+        2855,
+        2856,
+        2857,
+        2858,
+        2859,
+        2860,
+        2861,
+        2862,
+        2863,
+        2864,
+        2865,
+        2866,
+        2867,
+        2868,
+        2869,
+        2870
+      ],
+      "confirmation": [
+        2871,
+        2872,
+        2873,
+        2874,
+        2875,
+        2876,
+        2877,
+        2878,
+        2879,
+        2880,
+        2881,
+        2882,
+        2883,
+        2884,
+        2885,
+        2886,
+        2887,
+        2888,
+        2889,
+        2890,
+        2891,
+        2892,
+        2893,
+        2894,
+        2895,
+        2896,
+        2897,
+        2898,
+        2899,
+        2900
+      ]
+    },
+    "model": {
+      "F_fluid": "-C_m*m_d*yddot - C_v*(rho*D*U)*ydot",
+      "m_d": "rho*pi*D^2/4",
+      "C_v_norm": "rho_D_U",
+      "SW_KC_max": 0.2,
+      "SW_beta_range": [
+        10.0,
+        1000.0
+      ]
+    },
+    "finished_utc": "2026-12-10T06:10:06.705507+00:00",
+    "code_sha": "01a09b03d00512d1d8897884f2a07f364decef56"
+  },
+  "sets": {
+    "primary": {
+      "set": "primary",
+      "seeds": [
+        2841,
+        2870
+      ],
+      "coverage": {
+        "n": 120,
+        "coverage_Cm": 1.0,
+        "coverage_Cv": 1.0,
+        "band": 0.8452277442494834,
+        "median_rel_err": 0.007563194796403397
+      },
+      "ni": {
+        "rate": 1.0,
+        "n": 60
+      },
+      "stokes_wang": {
+        "fails": 0,
+        "n": 30,
+        "pass_S3D": true
+      },
+      "criteria": {
+        "S3A": true,
+        "S3B": true,
+        "S3C": true,
+        "S3D": true
+      },
+      "pass": true
+    },
+    "confirmation": {
+      "set": "confirmation",
+      "seeds": [
+        2871,
+        2900
+      ],
+      "coverage": {
+        "n": 120,
+        "coverage_Cm": 1.0,
+        "coverage_Cv": 1.0,
+        "band": 0.8452277442494834,
+        "median_rel_err": 0.00860300127494639
+      },
+      "ni": {
+        "rate": 1.0,
+        "n": 60
+      },
+      "stokes_wang": {
+        "fails": 0,
+        "n": 30,
+        "pass_S3D": true
+      },
+      "criteria": {
+        "S3A": true,
+        "S3B": true,
+        "S3C": true,
+        "S3D": true
+      },
+      "pass": true
+    }
+  },
+  "go_no_go": "SHIP"
+}
