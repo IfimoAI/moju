@@ -2543,6 +2543,12 @@ class ResidualEngine:
         frame_acceleration: Optional[Any] = None,
         force_field_specs: Optional[Sequence[Any]] = None,
         oscillator_specs: Optional[Sequence[Any]] = None,
+        implied_identifiability: str = "legacy",
+        implied_patch: Optional[Mapping[str, Any]] = None,
+        implied_noise_estimate: str = "spectral_tail",
+        implied_conformal: bool = True,
+        implied_eiv_gate: bool = True,
+        implied_eiv_deattenuate: bool = True,
     ):
         law_implied_enabled = bool(law_implied_audits)
         implied_err_enabled = bool(implied_error_estimates)
@@ -2592,6 +2598,12 @@ class ResidualEngine:
         self.frame_acceleration = frame_acceleration
         self.force_field_specs = list(force_field_specs or [])
         self.oscillator_specs = list(oscillator_specs or [])
+        self.implied_identifiability = str(implied_identifiability or "legacy").strip().lower()
+        self.implied_patch = dict(implied_patch) if implied_patch else None
+        self.implied_noise_estimate = str(implied_noise_estimate or "spectral_tail").strip().lower()
+        self.implied_conformal = bool(implied_conformal)
+        self.implied_eiv_gate = bool(implied_eiv_gate)
+        self.implied_eiv_deattenuate = bool(implied_eiv_deattenuate)
         self.laws_spec = resolve_law_specs(specs_to_engine_dicts(laws))
         self.groups_spec = specs_to_engine_dicts(groups)
         self.constitutive_audit = specs_to_engine_dicts(constitutive_audit)
@@ -3493,6 +3505,41 @@ class ResidualEngine:
                                 f=f_cg,
                                 emit_warning=True,
                             )
+                            if self.implied_identifiability == "calibrated_patch":
+                                from moju.monitor.implied_calibrated_patch import (
+                                    enrich_debug_with_calibrated_patch,
+                                )
+
+                                num = debug.get("rhs", debug.get("numerator"))
+                                den = debug.get("basis", debug.get("denominator"))
+                                noise_field = None
+                                for k in ("T", "u", "rho", "primary"):
+                                    if k in merged:
+                                        noise_field = merged[k]
+                                        break
+                                if num is not None and den is not None and noise_field is not None:
+                                    s = float(self.constants.get("implied_conformal_scale", 1.0))
+                                    cstatus = (
+                                        "user"
+                                        if "implied_conformal_scale" in self.constants
+                                        else "s_default_uncalibrated"
+                                    )
+                                    if not self.implied_conformal:
+                                        s = 1.0
+                                        cstatus = "s_default_uncalibrated"
+                                    debug = enrich_debug_with_calibrated_patch(
+                                        debug,
+                                        numerator=num,
+                                        denominator=den,
+                                        field_for_noise=noise_field,
+                                        constants=self.constants,
+                                        law_name=law_name,
+                                        conformal_s=s,
+                                        noise_method=self.implied_noise_estimate,
+                                        eiv_gate=self.implied_eiv_gate,
+                                        eiv_deattenuate=self.implied_eiv_deattenuate,
+                                        conformal_status=cstatus,
+                                    )
                         debug_collector[base] = debug
 
             return out
