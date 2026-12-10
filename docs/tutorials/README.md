@@ -2,6 +2,7 @@
 
 ## 2.8.0
 - [Integral conservation budgets](conservation-budgets.md)
+- [Boundary- and initial-condition audit](boundary-ic-audit.md)
 
 ## 2.7.0
 - [Agent interface (JSON / CLI / MCP)](agent-interface.md)

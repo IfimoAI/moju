@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   ([`docs/design/2.8.0-item3-v2-results.md`](docs/design/2.8.0-item3-v2-results.md);
   tutorial [`docs/tutorials/conservation-budgets.md`](docs/tutorials/conservation-budgets.md)).
   v1 RMS-only attempt DROP archived at `archive/2.8.0-item3-conservation-v1`.
+- Opt-in **boundary / initial-condition audit** (`BoundarySpec`,
+  `InitialConditionSpec`): noise-aware floors for all kinds (worst-point + EV
+  correction). Registered acceptance **SHIP**
+  ([`docs/design/2.8.0-item2-results.md`](docs/design/2.8.0-item2-results.md);
+  tutorial [`docs/tutorials/boundary-ic-audit.md`](docs/tutorials/boundary-ic-audit.md)).
 
 ## [2.7.0] - 2026-12-09
 

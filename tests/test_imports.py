@@ -192,7 +192,9 @@ NEW_2_6_0_MONITOR_EXPORTS = {
 }
 
 NEW_2_8_0_MONITOR_EXPORTS = {
+    "BoundarySpec",
     "ConservationSpec",
+    "InitialConditionSpec",
 }
 
 
