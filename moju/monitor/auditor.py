@@ -661,6 +661,10 @@ def _state_derived_scale_per_key(
             out[k] = 1.0
             sources[k] = "conservation_floor"
             continue
+        if prefix == "force_field":
+            out[k] = 1.0
+            sources[k] = "force_field_floor"
+            continue
         if prefix in ("boundary_conditions", "initial_conditions"):
             from moju.monitor.boundary_ic import get_bc_ic_scale
 
@@ -1318,6 +1322,8 @@ def audit(
         )
         prev = list(report.get("failure_types") or [])
         report["failure_types"] = sorted(set(prev) | set(cons_types))
+    if log and log[-1].get("force_field_reports"):
+        report["force_field_reports"] = list(log[-1]["force_field_reports"])
     if log and log[-1].get("violation_locations"):
         from moju.monitor.boundary_ic import enrich_violation_locations
 
@@ -2533,6 +2539,7 @@ class ResidualEngine:
         boundary_specs: Optional[Sequence[Any]] = None,
         initial_condition_specs: Optional[Sequence[Any]] = None,
         frame_acceleration: Optional[Any] = None,
+        force_field_specs: Optional[Sequence[Any]] = None,
     ):
         law_implied_enabled = bool(law_implied_audits)
         implied_err_enabled = bool(implied_error_estimates)
@@ -2580,6 +2587,7 @@ class ResidualEngine:
         self.boundary_specs = list(boundary_specs or [])
         self.initial_condition_specs = list(initial_condition_specs or [])
         self.frame_acceleration = frame_acceleration
+        self.force_field_specs = list(force_field_specs or [])
         self.laws_spec = resolve_law_specs(specs_to_engine_dicts(laws))
         self.groups_spec = specs_to_engine_dicts(groups)
         self.constitutive_audit = specs_to_engine_dicts(constitutive_audit)
@@ -3544,6 +3552,17 @@ class ResidualEngine:
                 constants=self.constants,
             )
 
+        force_field_rows: List[Dict[str, Any]] = []
+        if self.force_field_specs:
+            from moju.monitor.force_field import attach_force_field_residuals
+
+            force_field_rows = attach_force_field_residuals(
+                residuals,
+                state_pred_built,
+                force_field_specs=self.force_field_specs,
+                constants=self.constants,
+            )
+
         if ref_for_audits is not None:
             state_ref_built = _maybe_nd_convert(
                 self._state_builder(_state_ref_raw_after_derived(ref_for_audits))
@@ -4152,6 +4171,9 @@ class ResidualEngine:
 
         if conservation_budgets:
             entry["conservation_budgets"] = list(conservation_budgets)
+
+        if force_field_rows:
+            entry["force_field_reports"] = list(force_field_rows)
 
         if violation_locations:
             entry["violation_locations"] = list(violation_locations)

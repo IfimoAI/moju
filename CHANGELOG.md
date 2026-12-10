@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Opt-in **force–field consistency** (`ForceFieldSpec`) on masked body surfaces (Strakeline S2).
+
 - Opt-in **frame acceleration** (`FrameAccelerationSpec`) for body-frame momentum budgets and law residuals (Strakeline S1).
 
 - Opt-in **integral conservation budgets** v3 (`ConservationSpec`): dual mean∨RMS
