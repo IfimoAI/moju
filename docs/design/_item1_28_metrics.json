@@ -1,0 +1,17 @@
+{
+  "run_manifest": {
+    "code_sha_at_start": "20dde492e289807c3643ff93f987f11f5a04f358",
+    "code_sha": "20dde492e289807c3643ff93f987f11f5a04f358",
+    "plan_sha": "c339b703facae5ce16fb046b9ab76909415e2119",
+    "started_utc": "2026-12-10T06:22:01.970687+00:00",
+    "finished_utc": "2026-12-10T06:23:52.098917+00:00",
+    "seed_sets": {
+      "primary": "2501-2582",
+      "confirmation": "2601-2682"
+    },
+    "parameter_changes_after_first_run": "none",
+    "eta_att": 0.1,
+    "safe_retention": true
+  },
+  "go_no_go": "SHIP"
+}
