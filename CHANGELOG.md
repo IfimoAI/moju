@@ -8,13 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- Opt-in **integral conservation budgets** (`ConservationSpec`,
-  `ResidualEngine(..., conservation_specs=...)`): 1D/2D rectangular volumes;
-  dual mean∨RMS checks with \(n_{\mathrm{eff}}\)-scaled mean floor; κ = 3.
-  Registered acceptance **SHIP** under strict scoring
-  ([`docs/design/2.8.0-item3-v2-results.md`](docs/design/2.8.0-item3-v2-results.md);
-  tutorial [`docs/tutorials/conservation-budgets.md`](docs/tutorials/conservation-budgets.md)).
-  v1 RMS-only attempt DROP archived at `archive/2.8.0-item3-conservation-v1`.
+- Opt-in **integral conservation budgets** v3 (`ConservationSpec`): dual mean∨RMS
+  checks with Šidák noise-only threshold
+  \(T \ge 3 E_{\mathrm{sys}} + \kappa_s E_{\mathrm{noise}}\) (κ_s = 3.321). v2
+  confirmation DROP (combined FAR) remediated; see
+  [`docs/design/2.8.0-item3-v3-results.md`](docs/design/2.8.0-item3-v3-results.md).
+  v1/v2 archives remain for history.
 - Opt-in **boundary / initial-condition audit** (`BoundarySpec`,
   `InitialConditionSpec`): noise-aware floors for all kinds (worst-point + EV
   correction). Registered acceptance **SHIP**
