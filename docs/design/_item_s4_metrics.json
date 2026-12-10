@@ -1,0 +1,52 @@
+{
+  "run_manifest": {
+    "code_sha_at_start": "06948cba0a045bc4a05026410ac9436a2dd0da9f",
+    "plan_sha": "c339b703facae5ce16fb046b9ab76909415e2119",
+    "started_utc": "2026-12-10T06:11:12.248277+00:00",
+    "fixture_sets": {
+      "primary": "2901-2915",
+      "confirmation": "2916-2930"
+    },
+    "finished_utc": "2026-12-10T06:11:12.263797+00:00",
+    "code_sha": "06948cba0a045bc4a05026410ac9436a2dd0da9f"
+  },
+  "sets": {
+    "primary": {
+      "ids": [
+        2901,
+        2915
+      ],
+      "n": 15,
+      "rates": {
+        "in_band": 1.0,
+        "out_of_band": 1.0,
+        "outside_validity_range": 1.0
+      },
+      "criteria": {
+        "S4A": true,
+        "S4B": true,
+        "S4C": true
+      },
+      "pass": true
+    },
+    "confirmation": {
+      "ids": [
+        2916,
+        2930
+      ],
+      "n": 15,
+      "rates": {
+        "in_band": 1.0,
+        "out_of_band": 1.0,
+        "outside_validity_range": 1.0
+      },
+      "criteria": {
+        "S4A": true,
+        "S4B": true,
+        "S4C": true
+      },
+      "pass": true
+    }
+  },
+  "go_no_go": "SHIP"
+}
