@@ -1320,6 +1320,8 @@ def audit(
         report["failure_types"] = sorted(set(prev) | set(cons_types))
     if log and log[-1].get("oscillator_reports"):
         report["oscillator_reports"] = list(log[-1]["oscillator_reports"])
+    if log and log[-1].get("force_field_reports"):
+        report["force_field_reports"] = list(log[-1]["force_field_reports"])
     if log and log[-1].get("violation_locations"):
         from moju.monitor.boundary_ic import enrich_violation_locations
 
@@ -2536,6 +2538,7 @@ class ResidualEngine:
         initial_condition_specs: Optional[Sequence[Any]] = None,
         frame_acceleration: Optional[Any] = None,
         oscillator_specs: Optional[Sequence[Any]] = None,
+        force_field_specs: Optional[Sequence[Any]] = None,
         implied_identifiability: str = "legacy",
         implied_patch: Optional[Mapping[str, Any]] = None,
         implied_noise_estimate: str = "spectral_tail",
@@ -2590,6 +2593,7 @@ class ResidualEngine:
         self.initial_condition_specs = list(initial_condition_specs or [])
         self.frame_acceleration = frame_acceleration
         self.oscillator_specs = list(oscillator_specs or [])
+        self.force_field_specs = list(force_field_specs or [])
         self.implied_identifiability = str(implied_identifiability or "legacy").strip().lower()
         self.implied_patch = dict(implied_patch) if implied_patch else None
         self.implied_noise_estimate = str(implied_noise_estimate or "spectral_tail").strip().lower()
@@ -3605,6 +3609,17 @@ class ResidualEngine:
                 oscillator_specs=self.oscillator_specs,
             )
 
+        force_field_rows: List[Dict[str, Any]] = []
+        if self.force_field_specs:
+            from moju.monitor.force_field import attach_force_field_residuals
+
+            force_field_rows = attach_force_field_residuals(
+                residuals,
+                state_pred_built,
+                force_field_specs=self.force_field_specs,
+                constants=self.constants,
+            )
+
         if ref_for_audits is not None:
             state_ref_built = _maybe_nd_convert(
                 self._state_builder(_state_ref_raw_after_derived(ref_for_audits))
@@ -4216,6 +4231,8 @@ class ResidualEngine:
 
         if oscillator_rows:
             entry["oscillator_reports"] = list(oscillator_rows)
+        if force_field_rows:
+            entry["force_field_reports"] = list(force_field_rows)
 
         if violation_locations:
             entry["violation_locations"] = list(violation_locations)
