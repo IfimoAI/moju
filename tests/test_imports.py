@@ -195,6 +195,11 @@ NEW_2_8_0_MONITOR_EXPORTS = {
     "BoundarySpec",
     "ConservationSpec",
     "InitialConditionSpec",
+    "FrameAccelerationSpec",
+    "OscillatorSpec",
+    "stokes_wang_coefficients",
+    "ReferenceRelationRegistry",
+    "check_reference",
 }
 
 
