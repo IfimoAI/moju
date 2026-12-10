@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, TypedDict, Union
 
-REPORT_SCHEMA_VERSION = "2.0"
+REPORT_SCHEMA_VERSION = "2.1"
 
 ScoringMetric = Literal["rms", "worst_point"]
 _SCORING_METRICS = ("rms", "worst_point")
@@ -378,6 +378,32 @@ def report_json_schema() -> Dict[str, Any]:
             "implied_identifiability": {"type": "object"},
             "implied_scoring": {"type": "object"},
             "implied_scoring_settings": {"type": "object"},
+            # Additive 2.1 fields (optional; ignored by older readers)
+            "violation_locations": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "failure_type": {"type": "string"},
+                        "segment": {"type": ["string", "null"]},
+                        "time": {"type": ["number", "null"]},
+                        "index_or_bbox": {},
+                        "r_norm": number,
+                        "score": number,
+                        "category": {"type": "string"},
+                    },
+                    "required": ["failure_type"],
+                },
+            },
+            "failure_types": {
+                "type": "array",
+                "items": {"type": "string"},
+            },
+            "implied_error_half_width_median": number,
+            "error_half_width_median": number,
+            "implied_parameter_name": {"type": "string"},
+            "conformal_scale": number,
+            "verdicts": {"type": "object"},
         },
         "required": [
             "schema_version",
