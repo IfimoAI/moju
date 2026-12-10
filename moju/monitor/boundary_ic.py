@@ -102,7 +102,17 @@ def _segment_mask(field: jnp.ndarray, segment: Union[str, Mapping[str, Any]]) ->
     """Boolean mask over ``field`` for a named or explicit segment."""
     shape = field.shape
     if isinstance(segment, Mapping) and "mask" in segment:
-        return jnp.asarray(segment["mask"], dtype=bool)
+        m = jnp.asarray(segment["mask"], dtype=bool)
+        # Opt-in multi-body / curved walls: allow a spatial (y, x) mask against a
+        # leading-time field (t, y, x) by broadcasting along leading axes.
+        if m.shape == shape:
+            return m
+        if m.ndim <= len(shape) and shape[-m.ndim :] == m.shape:
+            lead = len(shape) - m.ndim
+            return jnp.broadcast_to(m.reshape((1,) * lead + m.shape), shape)
+        raise ValueError(
+            f"segment mask shape {tuple(m.shape)} incompatible with field shape {tuple(shape)}"
+        )
     name = str(segment).lower() if not isinstance(segment, Mapping) else str(segment.get("name", "")).lower()
     if field.ndim == 1:
         n = shape[0]

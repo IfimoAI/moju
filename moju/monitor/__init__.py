@@ -139,6 +139,13 @@ from moju.monitor.boundary_ic import BoundarySpec, InitialConditionSpec
 from moju.monitor.frame_acceleration import FrameAccelerationSpec
 from moju.monitor.oscillator import OscillatorSpec, stokes_wang_coefficients
 from moju.monitor.reference_registry import ReferenceRelationRegistry, check_reference
+from moju.monitor.geometry import (
+    bands_disjoint,
+    circle_mask,
+    min_resolvable_gap,
+    piggyback_pair,
+    union_masks,
+)
 
 __all__ = [
     "audit_meta",
@@ -222,6 +229,11 @@ __all__ = [
     "ConservationSpec",
     "FrameAccelerationSpec",
     "OscillatorSpec",
+    "circle_mask",
+    "union_masks",
+    "piggyback_pair",
+    "bands_disjoint",
+    "min_resolvable_gap",
     "stokes_wang_coefficients",
     "ReferenceRelationRegistry",
     "check_reference",
