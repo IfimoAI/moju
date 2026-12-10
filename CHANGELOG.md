@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in **integral conservation budgets** (issue #76): 1D/2D rectangular control
+  volumes, four-term error floor (quadrature + truncation + roundoff +
+  correlation-aware noise), floor breakdown fields, κ = 3. Outside overall score
+  unless `conservation_specs` are provided. Results:
+  [`docs/design/2.8.0-item3-results.md`](docs/design/2.8.0-item3-results.md).
+  Tutorial: [`docs/tutorials/conservation-budgets.md`](docs/tutorials/conservation-budgets.md).
+
 ## [2.7.0] - 2026-12-09
 
 ### Added

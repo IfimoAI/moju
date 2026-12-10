@@ -32,6 +32,7 @@ _CATEGORY_LABELS: Dict[str, str] = {
     "constitutive": "Constitutive",
     "data": "Data",
     "scaling": "Scaling",
+    "conservation": "Conservation",
 }
 
 
