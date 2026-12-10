@@ -661,6 +661,17 @@ def _state_derived_scale_per_key(
             out[k] = 1.0
             sources[k] = "conservation_floor"
             continue
+        if prefix in ("boundary_conditions", "initial_conditions"):
+            from moju.monitor.boundary_ic import get_bc_ic_scale
+
+            e_floor = get_bc_ic_scale(k)
+            if e_floor is not None and float(e_floor) > 0.0:
+                out[k] = float(e_floor)
+                sources[k] = "bc_ic_noise_floor"
+                continue
+            out[k] = _default_unit_scale_k(to_python=to_python)
+            sources[k] = "fixed"
+            continue
         out[k] = _default_unit_scale_k(to_python=to_python)
         sources[k] = "fixed"
     return out, sources
@@ -717,7 +728,15 @@ def _compute_log_step_metrics(
         return []
     first_rms = log[0].get("rms", {})
     out: List[Dict[str, Any]] = []
-    category_buckets = ("laws", "constitutive", "scaling", "data", "conservation")
+    category_buckets = (
+        "laws",
+        "constitutive",
+        "scaling",
+        "data",
+        "boundary_conditions",
+        "initial_conditions",
+        "conservation",
+    )
     for entry in log:
         rms = entry.get("rms", {})
         r_max = entry.get("r_max") or {}
@@ -1299,6 +1318,35 @@ def audit(
         )
         prev = list(report.get("failure_types") or [])
         report["failure_types"] = sorted(set(prev) | set(cons_types))
+    if log and log[-1].get("oscillator_reports"):
+        report["oscillator_reports"] = list(log[-1]["oscillator_reports"])
+    if log and log[-1].get("violation_locations"):
+        from moju.monitor.boundary_ic import enrich_violation_locations
+
+        locs = enrich_violation_locations(
+            log[-1]["violation_locations"], last_report_per_key
+        )
+        report["violation_locations"] = locs
+        log[-1]["violation_locations"] = locs
+        ftypes = sorted(
+            {
+                str(loc.get("failure_type"))
+                for loc in locs
+                if loc.get("failure_type")
+                and (
+                    (loc.get("admissibility_level") not in (None, "High Admissibility"))
+                    or (
+                        loc.get("score") is not None
+                        and float(loc["score"]) < float(ADM_HIGH_THRESHOLD)
+                    )
+                )
+            }
+        )
+        all_types = sorted(
+            {str(loc.get("failure_type")) for loc in locs if loc.get("failure_type")}
+        )
+        prev = list(report.get("failure_types") or [])
+        report["failure_types"] = sorted(set(prev) | set(ftypes if ftypes else all_types))
     if log[-1].get("derivative_provenance"):
         report["derivative_provenance"] = dict(log[-1]["derivative_provenance"])
     if log[-1].get("law_sources"):
@@ -2484,6 +2532,16 @@ class ResidualEngine:
         region_names: Optional[Mapping[Any, str]] = None,
         region_min_points: Optional[int] = None,
         conservation_specs: Optional[Sequence[Any]] = None,
+        boundary_specs: Optional[Sequence[Any]] = None,
+        initial_condition_specs: Optional[Sequence[Any]] = None,
+        frame_acceleration: Optional[Any] = None,
+        oscillator_specs: Optional[Sequence[Any]] = None,
+        implied_identifiability: str = "legacy",
+        implied_patch: Optional[Mapping[str, Any]] = None,
+        implied_noise_estimate: str = "spectral_tail",
+        implied_conformal: bool = True,
+        implied_eiv_gate: bool = True,
+        implied_eiv_deattenuate: bool = True,
     ):
         law_implied_enabled = bool(law_implied_audits)
         implied_err_enabled = bool(implied_error_estimates)
@@ -2528,6 +2586,16 @@ class ResidualEngine:
         self.constants = dict(constants or {})
         self.implied_error_estimates = bool(implied_err_enabled)
         self.conservation_specs = list(conservation_specs or [])
+        self.boundary_specs = list(boundary_specs or [])
+        self.initial_condition_specs = list(initial_condition_specs or [])
+        self.frame_acceleration = frame_acceleration
+        self.oscillator_specs = list(oscillator_specs or [])
+        self.implied_identifiability = str(implied_identifiability or "legacy").strip().lower()
+        self.implied_patch = dict(implied_patch) if implied_patch else None
+        self.implied_noise_estimate = str(implied_noise_estimate or "spectral_tail").strip().lower()
+        self.implied_conformal = bool(implied_conformal)
+        self.implied_eiv_gate = bool(implied_eiv_gate)
+        self.implied_eiv_deattenuate = bool(implied_eiv_deattenuate)
         self.laws_spec = resolve_law_specs(specs_to_engine_dicts(laws))
         self.groups_spec = specs_to_engine_dicts(groups)
         self.constitutive_audit = specs_to_engine_dicts(constitutive_audit)
@@ -3237,6 +3305,32 @@ class ResidualEngine:
             fn = _get_fn(spec, Laws)
             residuals["laws"][name] = fn(**kwargs)
 
+        if self.frame_acceleration is not None:
+            from moju.monitor.frame_acceleration import (
+                _eval_field,
+                frame_law_correction,
+                inject_frame_into_residuals,
+            )
+            import numpy as _np
+
+            fa = self.frame_acceleration
+            corr = frame_law_correction(fa, state_pred_built)
+            if corr is not None and fa.apply_to_laws:
+                inject_frame_into_residuals(residuals.get("laws") or {}, corr)
+            # Dedicated residual: u_t (+ a_frame when apply_to_laws). Admissible iff ≈ 0.
+            u_t = state_pred_built.get("u_t")
+            if u_t is not None:
+                ut = _np.asarray(u_t, dtype=float)
+                a = _np.asarray(_eval_field(fa.a_frame, state_pred_built), dtype=float)
+                if fa.apply_to_laws:
+                    try:
+                        frame_res = ut + a
+                    except ValueError:
+                        frame_res = ut + _np.reshape(a, ut.shape)
+                else:
+                    frame_res = ut
+                residuals.setdefault("laws", {})["frame_momentum"] = jnp.asarray(frame_res)
+
         def _run_specs(
             specs: Sequence[Dict[str, Any]],
             *,
@@ -3403,6 +3497,41 @@ class ResidualEngine:
                                 f=f_cg,
                                 emit_warning=True,
                             )
+                            if self.implied_identifiability == "calibrated_patch":
+                                from moju.monitor.implied_calibrated_patch import (
+                                    enrich_debug_with_calibrated_patch,
+                                )
+
+                                num = debug.get("rhs", debug.get("numerator"))
+                                den = debug.get("basis", debug.get("denominator"))
+                                noise_field = None
+                                for k in ("T", "u", "rho", "primary"):
+                                    if k in merged:
+                                        noise_field = merged[k]
+                                        break
+                                if num is not None and den is not None and noise_field is not None:
+                                    s = float(self.constants.get("implied_conformal_scale", 1.0))
+                                    cstatus = (
+                                        "user"
+                                        if "implied_conformal_scale" in self.constants
+                                        else "s_default_uncalibrated"
+                                    )
+                                    if not self.implied_conformal:
+                                        s = 1.0
+                                        cstatus = "s_default_uncalibrated"
+                                    debug = enrich_debug_with_calibrated_patch(
+                                        debug,
+                                        numerator=num,
+                                        denominator=den,
+                                        field_for_noise=noise_field,
+                                        constants=self.constants,
+                                        law_name=law_name,
+                                        conformal_s=s,
+                                        noise_method=self.implied_noise_estimate,
+                                        eiv_gate=self.implied_eiv_gate,
+                                        eiv_deattenuate=self.implied_eiv_deattenuate,
+                                        conformal_status=cstatus,
+                                    )
                         debug_collector[base] = debug
 
             return out
@@ -3444,12 +3573,36 @@ class ResidualEngine:
         conservation_budgets: List[Dict[str, Any]] = []
         if self.conservation_specs:
             from moju.monitor.conservation import attach_conservation_residuals
+            from moju.monitor.frame_acceleration import apply_frame_source_to_state
 
+            cons_state = apply_frame_source_to_state(state_pred_built, self.frame_acceleration)
             conservation_budgets = attach_conservation_residuals(
                 residuals,
-                merged,
+                cons_state,
                 conservation_specs=self.conservation_specs,
                 constants=self.constants,
+            )
+
+        violation_locations: List[Dict[str, Any]] = []
+        if self.boundary_specs or self.initial_condition_specs:
+            from moju.monitor.boundary_ic import attach_boundary_ic_residuals
+
+            violation_locations = attach_boundary_ic_residuals(
+                residuals,
+                merged,
+                boundary_specs=self.boundary_specs,
+                initial_condition_specs=self.initial_condition_specs,
+                constants=self.constants,
+            )
+
+        oscillator_rows: List[Dict[str, Any]] = []
+        if self.oscillator_specs:
+            from moju.monitor.oscillator import attach_oscillator_residuals
+
+            oscillator_rows = attach_oscillator_residuals(
+                residuals,
+                state_pred_built,
+                oscillator_specs=self.oscillator_specs,
             )
 
         if ref_for_audits is not None:
@@ -4060,6 +4213,12 @@ class ResidualEngine:
 
         if conservation_budgets:
             entry["conservation_budgets"] = list(conservation_budgets)
+
+        if oscillator_rows:
+            entry["oscillator_reports"] = list(oscillator_rows)
+
+        if violation_locations:
+            entry["violation_locations"] = list(violation_locations)
 
         return residuals, entry
 

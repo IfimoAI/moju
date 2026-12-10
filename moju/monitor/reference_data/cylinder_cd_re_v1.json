@@ -1,0 +1,16 @@
+{
+  "name": "cylinder_cd_re_v1",
+  "version": 1,
+  "quantity": "Cd",
+  "inputs": ["Re"],
+  "citation": "Public textbook Cd–Re envelope for a stationary circular cylinder in the laminar/early-transition band; registered power-law min/max curves.",
+  "validity": {
+    "Re": [40.0, 200.0]
+  },
+  "band": {
+    "type": "log_re_envelope",
+    "cd_min": {"c0": 0.85, "c1": -0.02},
+    "cd_max": {"c0": 2.2, "c1": -0.05}
+  },
+  "notes": "Cd_min/max = c0 * Re^c1 (registered). Not a supercritical high-Re model."
+}

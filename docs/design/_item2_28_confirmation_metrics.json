@@ -1,0 +1,210 @@
+{
+  "confirmation": true,
+  "run_manifest": {
+    "code_sha": "70f02928352eb2d72392e9d84f69d4a737b4638a",
+    "plan_sha": "f6a8008c6dacf1e33b364f175cca63fbd7bf2a17",
+    "started_utc": "2026-12-10T05:40:27.660358+00:00",
+    "seeds": [
+      1831,
+      1832,
+      1833,
+      1834,
+      1835,
+      1836,
+      1837,
+      1838,
+      1839,
+      1840,
+      1841,
+      1842,
+      1843,
+      1844,
+      1845,
+      1846,
+      1847,
+      1848,
+      1849,
+      1850,
+      1851,
+      1852,
+      1853,
+      1854,
+      1855,
+      1856,
+      1857,
+      1858,
+      1859,
+      1860
+    ],
+    "seed_base": 1831,
+    "phase_rule": "(seed-1831)%4 \u2192 white/1e-4, white/1e-3, pink/1e-4, pink/1e-3",
+    "note": "Frozen library code; confirmation seeds only. No parameter changes.",
+    "finished_utc": "2026-12-10T05:40:46.224948+00:00"
+  },
+  "far": {
+    "analytic": {
+      "far": 0.0,
+      "flagged": 0,
+      "n": 210,
+      "ucb95": 0.014164123194776557,
+      "pass": true,
+      "by_kind": {
+        "dirichlet": {
+          "far": 0.0,
+          "n": 60,
+          "flagged": 0,
+          "ucb95": 0.04870291331009746
+        },
+        "ic": {
+          "far": 0.0,
+          "n": 30,
+          "flagged": 0,
+          "ucb95": 0.09503385285530419
+        },
+        "neumann": {
+          "far": 0.0,
+          "n": 60,
+          "flagged": 0,
+          "ucb95": 0.04870291331009746
+        },
+        "periodic": {
+          "far": 0.0,
+          "n": 30,
+          "flagged": 0,
+          "ucb95": 0.09503385285530419
+        },
+        "noslip": {
+          "far": 0.0,
+          "n": 30,
+          "flagged": 0,
+          "ucb95": 0.09503385285530419
+        }
+      }
+    },
+    "fd": {
+      "far": 0.0,
+      "flagged": 0,
+      "n": 210,
+      "ucb95": 0.014164123194776557,
+      "pass": true,
+      "by_kind": {
+        "dirichlet": {
+          "far": 0.0,
+          "n": 60,
+          "flagged": 0,
+          "ucb95": 0.04870291331009746
+        },
+        "ic": {
+          "far": 0.0,
+          "n": 30,
+          "flagged": 0,
+          "ucb95": 0.09503385285530419
+        },
+        "neumann": {
+          "far": 0.0,
+          "n": 60,
+          "flagged": 0,
+          "ucb95": 0.04870291331009746
+        },
+        "periodic": {
+          "far": 0.0,
+          "n": 30,
+          "flagged": 0,
+          "ucb95": 0.09503385285530419
+        },
+        "noslip": {
+          "far": 0.0,
+          "n": 30,
+          "flagged": 0,
+          "ucb95": 0.09503385285530419
+        }
+      }
+    },
+    "noisy": {
+      "far": 0.004761904761904762,
+      "flagged": 1,
+      "n": 210,
+      "ucb95": 0.02040648258185541,
+      "pass": true,
+      "by_kind": {
+        "dirichlet": {
+          "far": 0.0,
+          "n": 60,
+          "flagged": 0,
+          "ucb95": 0.04870291331009746
+        },
+        "ic": {
+          "far": 0.03333333333333333,
+          "n": 30,
+          "flagged": 1,
+          "ucb95": 0.13519294710479213
+        },
+        "neumann": {
+          "far": 0.0,
+          "n": 60,
+          "flagged": 0,
+          "ucb95": 0.04870291331009746
+        },
+        "periodic": {
+          "far": 0.0,
+          "n": 30,
+          "flagged": 0,
+          "ucb95": 0.09503385285530419
+        },
+        "noslip": {
+          "far": 0.0,
+          "n": 30,
+          "flagged": 0,
+          "ucb95": 0.09503385285530419
+        }
+      }
+    }
+  },
+  "detection": {
+    "analytic": {
+      "det_ge3": 1.0,
+      "det_1x": 1.0,
+      "loc": 1.0,
+      "tax": 1.0,
+      "n_ge3": 600,
+      "n_1x": 300,
+      "pass_2a": true,
+      "pass_2b": true,
+      "pass_2d": true,
+      "pass_2f": true
+    },
+    "fd": {
+      "det_ge3": 1.0,
+      "det_1x": 1.0,
+      "loc": 1.0,
+      "tax": 1.0,
+      "n_ge3": 600,
+      "n_1x": 300,
+      "pass_2a": true,
+      "pass_2b": true,
+      "pass_2d": true,
+      "pass_2f": true
+    },
+    "noisy": {
+      "det_ge3": 1.0,
+      "det_1x": 1.0,
+      "loc": 1.0,
+      "tax": 1.0,
+      "n_ge3": 600,
+      "n_1x": 300,
+      "pass_2a": true,
+      "pass_2b": true,
+      "pass_2d": true,
+      "pass_2f": true
+    }
+  },
+  "criteria": {
+    "2A": true,
+    "2B": true,
+    "2C": true,
+    "2D": true,
+    "2E": true,
+    "2F": true
+  },
+  "go_no_go": "SHIP"
+}

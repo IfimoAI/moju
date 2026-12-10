@@ -1,0 +1,358 @@
+{
+  "run_manifest": {
+    "code_sha": "06948cba0a045bc4a05026410ac9436a2dd0da9f",
+    "plan_sha": "c339b703facae5ce16fb046b9ab76909415e2119",
+    "started_utc": "2026-12-10T06:30:46.538333+00:00",
+    "fixture_sets": {
+      "primary": "2901-2915",
+      "confirmation": "2916-2930"
+    },
+    "parameter_changes": "none",
+    "finished_utc": "2026-12-10T06:30:46.669677+00:00"
+  },
+  "sets": {
+    "primary": {
+      "fixtures": {
+        "in_band": [
+          {
+            "id": 2901,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 60.0,
+              "St": 0.137
+            },
+            "status": "in_band",
+            "ok": true
+          },
+          {
+            "id": 2902,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 100.0,
+              "St": 0.167
+            },
+            "status": "in_band",
+            "ok": true
+          },
+          {
+            "id": 2903,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 150.0,
+              "St": 0.182
+            },
+            "status": "in_band",
+            "ok": true
+          },
+          {
+            "id": 2909,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 50.0,
+              "Cd": 1.3
+            },
+            "status": "in_band",
+            "ok": true
+          },
+          {
+            "id": 2910,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 100.0,
+              "Cd": 1.2
+            },
+            "status": "in_band",
+            "ok": true
+          },
+          {
+            "id": 2911,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 180.0,
+              "Cd": 1.1
+            },
+            "status": "in_band",
+            "ok": true
+          }
+        ],
+        "out_of_band": [
+          {
+            "id": 2904,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 100.0,
+              "St": 0.05
+            },
+            "status": "out_of_band",
+            "ok": true
+          },
+          {
+            "id": 2905,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 80.0,
+              "St": 0.35
+            },
+            "status": "out_of_band",
+            "ok": true
+          },
+          {
+            "id": 2906,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 120.0,
+              "St": 0.0
+            },
+            "status": "out_of_band",
+            "ok": true
+          },
+          {
+            "id": 2912,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 100.0,
+              "Cd": 0.2
+            },
+            "status": "out_of_band",
+            "ok": true
+          },
+          {
+            "id": 2913,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 80.0,
+              "Cd": 5.0
+            },
+            "status": "out_of_band",
+            "ok": true
+          }
+        ],
+        "outside_validity_range": [
+          {
+            "id": 2907,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 20.0,
+              "St": 0.12
+            },
+            "status": "outside_validity_range",
+            "ok": true
+          },
+          {
+            "id": 2908,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 300.0,
+              "St": 0.2
+            },
+            "status": "outside_validity_range",
+            "ok": true
+          },
+          {
+            "id": 2914,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 10.0,
+              "Cd": 1.5
+            },
+            "status": "outside_validity_range",
+            "ok": true
+          },
+          {
+            "id": 2915,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 500.0,
+              "Cd": 1.0
+            },
+            "status": "outside_validity_range",
+            "ok": true
+          }
+        ]
+      },
+      "rates": {
+        "in_band": 1.0,
+        "out_of_band": 1.0,
+        "outside_validity_range": 1.0
+      },
+      "criteria": {
+        "S4A": true,
+        "S4B": true,
+        "S4C": true
+      },
+      "pass": true
+    },
+    "confirmation": {
+      "fixtures": {
+        "in_band": [
+          {
+            "id": 2916,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 70.0,
+              "St": 0.148
+            },
+            "status": "in_band",
+            "ok": true
+          },
+          {
+            "id": 2917,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 110.0,
+              "St": 0.171
+            },
+            "status": "in_band",
+            "ok": true
+          },
+          {
+            "id": 2918,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 160.0,
+              "St": 0.184
+            },
+            "status": "in_band",
+            "ok": true
+          },
+          {
+            "id": 2924,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 60.0,
+              "Cd": 1.25
+            },
+            "status": "in_band",
+            "ok": true
+          },
+          {
+            "id": 2925,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 120.0,
+              "Cd": 1.15
+            },
+            "status": "in_band",
+            "ok": true
+          },
+          {
+            "id": 2926,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 200.0,
+              "Cd": 1.05
+            },
+            "status": "in_band",
+            "ok": true
+          }
+        ],
+        "out_of_band": [
+          {
+            "id": 2919,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 90.0,
+              "St": 0.01
+            },
+            "status": "out_of_band",
+            "ok": true
+          },
+          {
+            "id": 2920,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 130.0,
+              "St": 0.4
+            },
+            "status": "out_of_band",
+            "ok": true
+          },
+          {
+            "id": 2921,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 55.0,
+              "St": 0.5
+            },
+            "status": "out_of_band",
+            "ok": true
+          },
+          {
+            "id": 2927,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 90.0,
+              "Cd": 0.1
+            },
+            "status": "out_of_band",
+            "ok": true
+          },
+          {
+            "id": 2928,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 150.0,
+              "Cd": 4.0
+            },
+            "status": "out_of_band",
+            "ok": true
+          }
+        ],
+        "outside_validity_range": [
+          {
+            "id": 2922,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 40.0,
+              "St": 0.15
+            },
+            "status": "outside_validity_range",
+            "ok": true
+          },
+          {
+            "id": 2923,
+            "name": "cylinder_st_re_v1",
+            "values": {
+              "Re": 250.0,
+              "St": 0.19
+            },
+            "status": "outside_validity_range",
+            "ok": true
+          },
+          {
+            "id": 2929,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 5.0,
+              "Cd": 2.0
+            },
+            "status": "outside_validity_range",
+            "ok": true
+          },
+          {
+            "id": 2930,
+            "name": "cylinder_cd_re_v1",
+            "values": {
+              "Re": 1000.0,
+              "Cd": 0.8
+            },
+            "status": "outside_validity_range",
+            "ok": true
+          }
+        ]
+      },
+      "rates": {
+        "in_band": 1.0,
+        "out_of_band": 1.0,
+        "outside_validity_range": 1.0
+      },
+      "criteria": {
+        "S4A": true,
+        "S4B": true,
+        "S4C": true
+      },
+      "pass": true
+    }
+  },
+  "go_no_go": "SHIP"
+}

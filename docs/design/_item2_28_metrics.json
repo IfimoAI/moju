@@ -1,0 +1,171 @@
+{
+  "version": "2.8.0-item2",
+  "criteria": {
+    "2A": true,
+    "2B": true,
+    "2C": true,
+    "2D": true,
+    "2E": true,
+    "2F": true
+  },
+  "far": {
+    "analytic": {
+      "far": 0.0,
+      "n": 210,
+      "flagged": 0,
+      "ucb95": 0.014164123194776557,
+      "pass": true
+    },
+    "fd": {
+      "far": 0.0,
+      "n": 210,
+      "flagged": 0,
+      "ucb95": 0.014164123194776557,
+      "pass": true
+    },
+    "noisy": {
+      "far": 0.009523809523809525,
+      "n": 210,
+      "flagged": 2,
+      "ucb95": 0.02755744668050427,
+      "pass": true
+    }
+  },
+  "detection": {
+    "analytic": {
+      "det_ge3": 1.0,
+      "det_1x": 1.0,
+      "loc": 1.0,
+      "tax": 1.0,
+      "n_ge3": 600,
+      "n_1x": 300,
+      "pass_2a": true,
+      "pass_2b": true,
+      "pass_2d": true,
+      "pass_2f": true
+    },
+    "fd": {
+      "det_ge3": 1.0,
+      "det_1x": 1.0,
+      "loc": 1.0,
+      "tax": 1.0,
+      "n_ge3": 600,
+      "n_1x": 300,
+      "pass_2a": true,
+      "pass_2b": true,
+      "pass_2d": true,
+      "pass_2f": true
+    },
+    "noisy": {
+      "det_ge3": 1.0,
+      "det_1x": 1.0,
+      "loc": 1.0,
+      "tax": 1.0,
+      "n_ge3": 600,
+      "n_1x": 300,
+      "pass_2a": true,
+      "pass_2b": true,
+      "pass_2d": true,
+      "pass_2f": true
+    }
+  },
+  "far_by_kind": {
+    "analytic": {
+      "dirichlet": {
+        "far": 0.0,
+        "n": 60,
+        "flagged": 0,
+        "ucb95": 0.04870291331009746
+      },
+      "ic": {
+        "far": 0.0,
+        "n": 30,
+        "flagged": 0,
+        "ucb95": 0.09503385285530419
+      },
+      "neumann": {
+        "far": 0.0,
+        "n": 60,
+        "flagged": 0,
+        "ucb95": 0.04870291331009746
+      },
+      "periodic": {
+        "far": 0.0,
+        "n": 30,
+        "flagged": 0,
+        "ucb95": 0.09503385285530419
+      },
+      "noslip": {
+        "far": 0.0,
+        "n": 30,
+        "flagged": 0,
+        "ucb95": 0.09503385285530419
+      }
+    },
+    "fd": {
+      "dirichlet": {
+        "far": 0.0,
+        "n": 60,
+        "flagged": 0,
+        "ucb95": 0.04870291331009746
+      },
+      "ic": {
+        "far": 0.0,
+        "n": 30,
+        "flagged": 0,
+        "ucb95": 0.09503385285530419
+      },
+      "neumann": {
+        "far": 0.0,
+        "n": 60,
+        "flagged": 0,
+        "ucb95": 0.04870291331009746
+      },
+      "periodic": {
+        "far": 0.0,
+        "n": 30,
+        "flagged": 0,
+        "ucb95": 0.09503385285530419
+      },
+      "noslip": {
+        "far": 0.0,
+        "n": 30,
+        "flagged": 0,
+        "ucb95": 0.09503385285530419
+      }
+    },
+    "noisy": {
+      "dirichlet": {
+        "far": 0.016666666666666666,
+        "n": 60,
+        "flagged": 1,
+        "ucb95": 0.06977700495731205
+      },
+      "ic": {
+        "far": 0.03333333333333333,
+        "n": 30,
+        "flagged": 1,
+        "ucb95": 0.13519294710479213
+      },
+      "neumann": {
+        "far": 0.0,
+        "n": 60,
+        "flagged": 0,
+        "ucb95": 0.04870291331009746
+      },
+      "periodic": {
+        "far": 0.0,
+        "n": 30,
+        "flagged": 0,
+        "ucb95": 0.09503385285530419
+      },
+      "noslip": {
+        "far": 0.0,
+        "n": 30,
+        "flagged": 0,
+        "ucb95": 0.09503385285530419
+      }
+    }
+  },
+  "go_no_go": "SHIP"
+}

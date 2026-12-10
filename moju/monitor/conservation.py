@@ -1,13 +1,13 @@
 """
-Opt-in integral conservation budgets (Moju 2.8.0 / issue #76, retry v2).
+Opt-in integral conservation budgets (Moju 2.8.0 / issue #76, retry v3).
 
 Supports **1D and 2D rectangular** control volumes. Category ``conservation``
 appears only when specs are provided.
 
-Dual checks (OR flag): RMS of ``B(t)`` vs ``E_floor,rms``, and signed time-mean
-of ``B(t)`` vs ``E_floor,mean`` (noise term scaled by ``1/sqrt(n_eff)``). The
-scored residual is ``max(ratio_mean, ratio_rms)`` (scale_k = 1). Design flag
-threshold κ = 3.
+Dual checks (OR flag): RMS of ``B(t)`` and signed time-mean of ``B(t)``.
+Flag each check when ``T >= 3*E_sys + κ_s*E_noise`` (Šidák κ_s on the noise
+term only; systematic floors keep multiplier 3). Scored residual is a
+κ-normalized max ratio (scale_k = 1) so auditor High-cut stays at κ = 3.
 """
 
 from __future__ import annotations
@@ -25,6 +25,8 @@ FAILURE_MOMENTUM = "conservation_momentum"
 FAILURE_ENERGY = "conservation_energy"
 
 KAPPA = 3.0
+# Šidák-scaled noise multiplier: 3 * z_{1-α1} / z_{0.99}, α1 = 1-sqrt(0.99)
+KAPPA_SIDAK = 3.321
 EPS_QUAD = 1.0e-6
 C_TRUNC = 1.0 / 6.0
 TRUNC_ORDER = 2
@@ -745,13 +747,25 @@ def evaluate_conservation_specs(
             e_noise_rms = max(e_floor_rms - (e_quad + e_trunc + e_round), 0.0)
 
         e_noise_mean = float(e_noise_rms / max(np.sqrt(n_eff), 1e-30))
-        e_floor_mean = float(max(e_quad + e_trunc + e_round + e_noise_mean, 1.0e-12))
+        e_sys = float(e_quad + e_trunc + e_round)
+        e_floor_mean = float(max(e_sys + e_noise_mean, 1.0e-12))
+        e_floor_rms = float(max(e_sys + e_noise_rms, 1.0e-12)) if "conservation_error_floor" not in constants else e_floor_rms
 
+        # Report ratios vs full floors (3H / diagnostics; v2-compatible).
         ratio_rms = float(abs(t_rms) / max(e_floor_rms, 1.0e-12))
         ratio_mean = float(abs(t_mean) / max(e_floor_mean, 1.0e-12))
-        # Combined OR flag via max ratio (auditor flags when ratio >= κ).
-        ratio = float(max(ratio_rms, ratio_mean))
-        flagged = bool(ratio + 1e-12 >= float(KAPPA))
+
+        # v3 flag: 3*E_sys + κ_s*E_noise per check (MT correction on noise only).
+        thresh_rms = float(KAPPA * e_sys + KAPPA_SIDAK * e_noise_rms)
+        thresh_mean = float(KAPPA * e_sys + KAPPA_SIDAK * e_noise_mean)
+        flag_rms = bool(abs(t_rms) + 1e-12 >= thresh_rms)
+        flag_mean = bool(abs(t_mean) + 1e-12 >= thresh_mean)
+        flagged = bool(flag_rms or flag_mean)
+
+        # κ-normalized residual so scale_k=1 High-cut at KAPPA matches flagged.
+        r_rms_eff = float(abs(t_rms) / max(thresh_rms / KAPPA, 1.0e-30))
+        r_mean_eff = float(abs(t_mean) / max(thresh_mean / KAPPA, 1.0e-30))
+        ratio = float(max(r_rms_eff, r_mean_eff))
 
         flat_tail = spec.name or f"{q}/{vol_id}"
         out[flat_tail] = jnp.asarray([ratio], dtype=float)
@@ -764,13 +778,19 @@ def evaluate_conservation_specs(
                 "imbalance_mean": t_mean,
                 "error_floor": e_floor_rms,
                 "error_floor_mean": e_floor_mean,
+                "E_sys": e_sys,
+                "threshold_rms": thresh_rms,
+                "threshold_mean": thresh_mean,
                 "ratio": ratio,
                 "ratio_rms": ratio_rms,
                 "ratio_mean": ratio_mean,
                 "n_eff": float(n_eff),
                 "flagged": flagged,
+                "flag_rms": flag_rms,
+                "flag_mean": flag_mean,
                 "failure_type": _FAILURE_BY_QUANTITY[q],
                 "kappa": KAPPA,
+                "kappa_sidak": KAPPA_SIDAK,
                 "residual_key": f"conservation/{flat_tail}",
                 "floor_quad": e_quad,
                 "floor_trunc": e_trunc,
@@ -816,6 +836,7 @@ def _coerce(spec: Any) -> ConservationSpec:
 __all__ = [
     "ConservationSpec",
     "KAPPA",
+    "KAPPA_SIDAK",
     "FAILURE_MASS",
     "FAILURE_MOMENTUM",
     "FAILURE_ENERGY",

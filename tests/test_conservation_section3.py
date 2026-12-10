@@ -1,14 +1,14 @@
 """
-§3 acceptance: integral conservation budgets (Moju 2.8.0 / #76 retry v2).
+§3 acceptance: integral conservation budgets (Moju 2.8.0 / #76 retry v3).
 
-Exact registration (docs/design/2.8.0-plan.md §1A, 2.8.0-registration-log.md):
+Registration: docs/design/2.8.0-plan.md §1B, 2.8.0-registration-log.md.
 
-Seeds 1691–1720 (1D), 1721–1750 (2D), 1751–1765 / 1766–1780 (3I extras).
+Primary seeds 2301–2330 (1D), 2331–2360 (2D), 2361–2375 / 2376–2390 (3I).
+Confirmation is evaluated in scripts/eval_conservation_v3.py (both sets required to SHIP).
 Phase (seed-base)%4 → white/1e-4, white/1e-3, pink/1e-4, pink/1e-3.
-Dual check: mean OR RMS; 3C on combined flag; 3H on both floors.
-Noise everywhere without restoring ∫ρ. κ=3. Relative amps {0.5..10}×E_floor,rms.
-Absolute 3I amps {1e-4,1e-3,1e-2}×∫ρ. ≥300 clean budgets per (twin×dim).
-Strict per-sign pooled scoring for 3A/3B/3D.
+Flag: T ≥ 3·E_sys + κ_s·E_noise (κ_s=3.321); OR of mean/RMS.
+Noise everywhere without restoring ∫ρ. Relative amps {0.5..10}×E_floor,rms.
+≥300 clean budgets per (twin×dim). Strict per-sign pooled scoring for 3A/3B/3D.
 """
 
 from __future__ import annotations
@@ -24,14 +24,17 @@ from moju.monitor.conservation import (
     FAILURE_MASS,
     FAILURE_MOMENTUM,
     KAPPA,
+    KAPPA_SIDAK,
     estimate_error_floor,
 )
 
-# --- Registered seeds (v2; do not reuse 1601–1690) ---
-SEEDS_1D = list(range(1691, 1721))
-SEEDS_2D = list(range(1721, 1751))
-SEEDS_1D_3I = list(range(1751, 1766))
-SEEDS_2D_3I = list(range(1766, 1781))
+# --- Registered primary seeds (v3; do not reuse 1601–1870) ---
+SEEDS_1D = list(range(2301, 2331))
+SEEDS_2D = list(range(2331, 2361))
+SEEDS_1D_3I = list(range(2361, 2376))
+SEEDS_2D_3I = list(range(2376, 2391))
+BASE_1D, BASE_2D = 2301, 2331
+BASE_1D_3I, BASE_2D_3I = 2361, 2376
 AMPLITUDES = (0.5, 1.0, 2.0, 3.0, 5.0, 10.0)
 ABS_FRAC = (1e-4, 1e-3, 1e-2)
 NX, NT = 128, 32
@@ -76,8 +79,8 @@ def _seed_noise(seed: int, base: int) -> Tuple[str, float]:
     return "pink", 1e-3
 
 
-SEED_NOISE_1D = {s: _seed_noise(s, 1691) for s in SEEDS_1D}
-SEED_NOISE_2D = {s: _seed_noise(s, 1721) for s in SEEDS_2D}
+SEED_NOISE_1D = {s: _seed_noise(s, BASE_1D) for s in SEEDS_1D}
+SEED_NOISE_2D = {s: _seed_noise(s, BASE_2D) for s in SEEDS_2D}
 
 
 def _add_noise(field: np.ndarray, color: str, sigma_frac: float, seed: int) -> np.ndarray:
@@ -133,7 +136,7 @@ def _grids_2d():
     return x, y, t, X, Y, T, hx, hy, ht
 
 
-def _mass_field_1d(twin: str = "analytic", seed: int = 1691) -> Dict[str, Any]:
+def _mass_field_1d(twin: str = "analytic", seed: int = 2301) -> Dict[str, Any]:
     x, t, X, T, hx, ht = _grids_1d()
     a, k, omega = 0.1, 2.0 * np.pi, 2.0 * np.pi
     rho = 1.0 + a * np.sin(k * X) * np.cos(omega * T)
@@ -154,7 +157,7 @@ def _mass_field_1d(twin: str = "analytic", seed: int = 1691) -> Dict[str, Any]:
     return state
 
 
-def _mass_field_2d(twin: str = "analytic", seed: int = 1721) -> Dict[str, Any]:
+def _mass_field_2d(twin: str = "analytic", seed: int = 2331) -> Dict[str, Any]:
     """
     2D mass field: extruded 1D conservative wave (independent of y, Fy=0) so
     rectangular CVs inherit the discrete 1D budget identity on registered grids.
@@ -181,7 +184,7 @@ def _mass_field_2d(twin: str = "analytic", seed: int = 1721) -> Dict[str, Any]:
     return state
 
 
-def _momentum_field_1d(twin: str = "analytic", seed: int = 1691) -> Dict[str, Any]:
+def _momentum_field_1d(twin: str = "analytic", seed: int = 2301) -> Dict[str, Any]:
     st = _mass_field_1d(twin, seed)
     return {
         "x": st["x"],
@@ -194,7 +197,7 @@ def _momentum_field_1d(twin: str = "analytic", seed: int = 1691) -> Dict[str, An
     }
 
 
-def _energy_field_1d(twin: str = "analytic", seed: int = 1691) -> Dict[str, Any]:
+def _energy_field_1d(twin: str = "analytic", seed: int = 2301) -> Dict[str, Any]:
     st = _mass_field_1d(twin, seed)
     return {
         "x": st["x"],
@@ -382,18 +385,18 @@ def _seed_clustered_ucb(
 
 
 def test_seed_noise_table_registered():
-    assert SEED_NOISE_1D[1691] == ("white", 1e-4)
-    assert SEED_NOISE_1D[1694] == ("pink", 1e-3)
-    assert SEED_NOISE_1D[1706] == ("pink", 1e-3)
-    assert SEED_NOISE_2D[1721] == ("white", 1e-4)
-    assert SEEDS_1D[0] == 1691 and SEEDS_1D[-1] == 1720
-    assert SEEDS_2D[0] == 1721 and SEEDS_2D[-1] == 1750
+    assert KAPPA_SIDAK == 3.321
+    assert SEED_NOISE_1D[2301] == ("white", 1e-4)
+    assert SEED_NOISE_1D[2304] == ("pink", 1e-3)
+    assert SEED_NOISE_2D[2331] == ("white", 1e-4)
+    assert SEEDS_1D[0] == 2301 and SEEDS_1D[-1] == 2330
+    assert SEEDS_2D[0] == 2331 and SEEDS_2D[-1] == 2360
     assert len(SEEDS_1D) == 30 and len(SEEDS_2D) == 30
-    assert SEEDS_1D_3I[0] == 1751 and SEEDS_2D_3I[-1] == 1780
+    assert SEEDS_1D_3I[0] == 2361 and SEEDS_2D_3I[-1] == 2390
 
 
 def test_3e_defaults_no_conservation_category():
-    st = _mass_field_1d("analytic", 1691)
+    st = _mass_field_1d("analytic", 2301)
     eng = ResidualEngine(laws=[], constants=_constants(st))
     residuals = eng.compute_residuals(st, run_mode="eval", weighted_norms=False)
     report = audit(eng.log, last_residual_dict=residuals)
@@ -428,6 +431,8 @@ def test_3c_false_alarm_rate(dim: str, twin: str):
             assert "floor_noise" in b
             assert "ratio_rms" in b and "ratio_mean" in b
             assert "error_floor_mean" in b and "n_eff" in b
+            assert "E_sys" in b and "kappa_sidak" in b
+            assert abs(float(b["kappa_sidak"]) - float(KAPPA_SIDAK)) < 1e-12
         per_seed[int(seed)] = seed_flags
     assert total >= 300
     far = flagged / total
@@ -534,7 +539,7 @@ def test_3h_floor_tightness(dim: str):
 
 
 def test_3g_breakdown_fields_present():
-    st = _mass_field_1d("noisy", 1691)
+    st = _mass_field_1d("noisy", 2301)
     report = _audit(st, [ConservationSpec(quantity="mass", volume="global")])
     b = report["conservation_budgets"][0]
     for k in (
@@ -551,8 +556,21 @@ def test_3g_breakdown_fields_present():
         "error_floor_mean",
         "n_eff",
         "flagged",
+        "E_sys",
+        "kappa_sidak",
+        "threshold_rms",
+        "threshold_mean",
     ):
         assert k in b
+
+
+def test_v3_analytic_3x_leak_flags():
+    """Amendment 1: analytic 3× leak must flag (κ_s not applied to E_sys)."""
+    st0 = _mass_field_1d("analytic", 2301)
+    fl = _floor_est(st0, "mass")
+    st = _inject_uniform_leak(st0, 3.0 * fl, sign=-1.0)
+    report = _audit(st, [ConservationSpec(quantity="mass", volume="global")])
+    assert _is_flagged_budget(report, "conservation/mass/global")
 
 
 def test_3i_absolute_leaks_reportable():
