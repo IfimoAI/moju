@@ -4,9 +4,10 @@ Moju can score **global** and rectangular **control-volume** conservation balanc
 **opt-in** residual category. With no specs, overall admissibility matches the default
 (2.7.0) product. Supports **1D and 2D** rectangular volumes.
 
-**Release status (2.8.0):** registered criteria **3A–3F** and **3H** passed on analytic,
-FD, and noisy clean twins (1D and 2D). See
-[`docs/design/2.8.0-item3-results.md`](../design/2.8.0-item3-results.md).
+**Release status (2.8.0):** registered criteria **3A / 3B / 3D fail under strict signed-leak
+scoring** on 2D noisy twins → **DROP** from the release go/no-go. See
+[`docs/design/2.8.0-item3-results.md`](../design/2.8.0-item3-results.md). The API below
+documents the evaluated design; it is not a shipped 2.8.0 feature.
 
 ## Specs
 
@@ -68,9 +69,6 @@ Flag when \(\mathrm{imbalance} \ge \kappa\,E_{\mathrm{floor}}\) with **κ = 3**.
 
 ## Registered evaluation figures
 
-Detection vs leak amplitude (× floor), FAR by twin class (with 95% UCB), floor breakdown,
-floor tightness (3H), and absolute sensitivity (3I):
-
 ![Detection vs amplitude](figures/conservation_detection_vs_amplitude.png)
 
 ![False-alarm by twin](figures/conservation_false_alarm_by_twin.png)
@@ -84,9 +82,23 @@ floor tightness (3H), and absolute sensitivity (3I):
 ## Limitations
 
 - Specs are caller-declared; Moju does not infer conserved densities from the PDE.
-- Absolute leaks (3I): on **noisy** twins, mass losses of **0.01% of ∫ρ** are typically
-  below the noise-aware floor (detection ≈ 0 in the registered suite). At **0.1%** detection
-  is partial; at **1%** it is high. Prefer relative-to-floor amplitudes when comparing
-  against the κ = 3 rule under surrogate-like noise.
+- **Absolute sensitivity (3I), noisy twins:** with noise at \(10^{-3}\times\|\rho\|_{\mathrm{rms}}\)
+  (and the registered white/pink suite including \(10^{-4}\)), mass losses of about
+  **1% of ∫ρ** are detected reliably, about **0.1%** only sometimes, and about
+  **0.01%** not at all. Quoted from the registered 3I table (detection rates):
+
+  | dim | 0.01% of ∫ρ | 0.1% | 1% |
+  |-----|------------:|-----:|---:|
+  | 1D noisy | 0.00 | 0.27 | 0.80 |
+  | 2D noisy | 0.00 | 0.53 | 1.00 |
+
+- **Strict signed leaks:** on 2D noisy twins, pooled per-sign detection at 3× floor is
+  **0.933** (below the 0.95 gate); sparse 3D rate **0.800**. Either-sign aggregation is
+  not used for go/no-go.
+- **Self-masking:** fluctuating (sinusoidal-in-time) leaks at mid/high frequency relative
+  to the time grid can inflate \(E_{\mathrm{noise}}\) (rise up to ~13× vs the leak-free
+  noisy twin at high frequency) and drop detection to ~0 even at 10× floor. Steady leaks
+  are the acceptance design point; rapidly oscillating sinks are a known blind spot of a
+  noise floor estimated from \(I(t)\).
 - 2D fixtures use rectangular index boxes; non-rectangular masks are supported via an
   explicit `mask` in the volume mapping but are outside the registered acceptance grid.

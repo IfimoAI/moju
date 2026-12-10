@@ -233,18 +233,9 @@ def _inject_uniform_leak(
     return out
 
 
-def _detected_uniform_leak(st0: Dict[str, Any], amp: float, key: str) -> bool:
-    """True if a leak of magnitude ``amp`` is flagged for either source sign."""
-    for sgn in (-1.0, 1.0):
-        st = _inject_uniform_leak(st0, amp, sign=sgn)
-        report = _audit(st, [ConservationSpec(quantity="mass", volume="global")])
-        if _is_flagged_budget(report, key):
-            return True
-        # momentum/energy keys still use mass global path above when qty=mass
-    return False
-
-
-def _inject_sparse_leak(state: Dict[str, Any], amp_integral: float) -> Dict[str, Any]:
+def _inject_sparse_leak(
+    state: Dict[str, Any], amp_integral: float, *, sign: float = -1.0
+) -> Dict[str, Any]:
     out = dict(state)
     key = "mass_source" if "mass_source" in out else (
         "momentum_source" if "momentum_source" in out else "energy_source"
@@ -254,19 +245,44 @@ def _inject_sparse_leak(state: Dict[str, Any], amp_integral: float) -> Dict[str,
     hx = float(out["hx"])
     S = np.zeros(shape)
     j0 = shape[-1] // 2
+    sgn = float(sign)
     if len(shape) == 2:
-        S_loc = -float(amp_integral) / (2.0 * hx)
+        S_loc = sgn * float(amp_integral) / (2.0 * hx)
         S[..., j0] = S_loc
         S[..., min(j0 + 1, shape[-1] - 1)] = S_loc
     else:
         hy = float(out.get("hy", 1.0))
-        S_loc = -float(amp_integral) / (4.0 * hx * hy)
+        S_loc = sgn * float(amp_integral) / (4.0 * hx * hy)
         i0 = shape[-2] // 2
         S[..., i0, j0] = S_loc
         S[..., i0, min(j0 + 1, shape[-1] - 1)] = S_loc
         S[..., min(i0 + 1, shape[-2] - 1), j0] = S_loc
         S[..., min(i0 + 1, shape[-2] - 1), min(j0 + 1, shape[-1] - 1)] = S_loc
     out[key] = S
+    return out
+
+
+def _inject_fluctuating_leak(
+    state: Dict[str, Any],
+    amp_integral: float,
+    *,
+    cycles: float,
+    sign: float = -1.0,
+) -> Dict[str, Any]:
+    """Uniform-in-space sink/source with sinusoidal time modulation (RMS amp)."""
+    out = dict(state)
+    key = "mass_source" if "mass_source" in out else (
+        "momentum_source" if "momentum_source" in out else "energy_source"
+    )
+    dens_key = "rho" if "rho" in out else ("momentum" if "momentum" in out else "energy")
+    shape = np.asarray(out[dens_key]).shape
+    nt = int(shape[0])
+    t = np.linspace(0.0, 1.0, nt)
+    # sin has RMS = 1/sqrt(2); scale peak so RMS of ∫S magnitude ≈ |amp_integral|
+    peak = float(sign) * float(amp_integral) * np.sqrt(2.0)
+    mod = peak * np.sin(2.0 * np.pi * float(cycles) * t)
+    spatial = np.ones(shape[1:], dtype=float)
+    out[key] = mod.reshape((nt,) + (1,) * (len(shape) - 1)) * spatial
     return out
 
 
@@ -410,6 +426,7 @@ def test_3c_false_alarm_rate(dim: str, twin: str):
 @pytest.mark.parametrize("dim", ["1d", "2d"])
 @pytest.mark.parametrize("twin", ["analytic", "fd", "noisy"])
 def test_3a_3b_3d_3f_leak_detection(dim: str, twin: str):
+    """Strict scoring: each signed leak is a separate trial (pooled rate for 3A/3B/3D)."""
     seeds = SEEDS_1D if dim == "1d" else SEEDS_2D
     builder = _mass_field_1d if dim == "1d" else _mass_field_2d
     twin_use = "analytic" if twin == "fd" and dim == "2d" else twin
@@ -425,37 +442,25 @@ def test_3a_3b_3d_3f_leak_detection(dim: str, twin: str):
         key = "conservation/mass/global"
         for mult in AMPLITUDES:
             amp = mult * e_floor
-            flagged = False
             budgets = []
             for sgn in (-1.0, 1.0):
                 st = _inject_uniform_leak(st0, amp, sign=sgn)
                 report = _audit(st, [ConservationSpec(quantity="mass", volume="global")])
                 budgets = report.get("conservation_budgets") or []
-                if _is_flagged_budget(report, key):
-                    flagged = True
-                    break
-            det_by_mult[mult].append(flagged)
-            if mult >= 3.0:
-                det_ge3.append(flagged)
+                hit = _is_flagged_budget(report, key)
+                det_by_mult[mult].append(hit)
+                if mult >= 3.0:
+                    det_ge3.append(hit)
             tax_ok.extend(b.get("failure_type") in TAXONOMY for b in budgets)
             assert budgets and "floor_quad" in budgets[0]
 
             if mult >= 3.0:
-                sparse_hit = False
                 for sgn in (-1.0, 1.0):
-                    st_s = _inject_sparse_leak(st0, amp)
-                    # sparse helper always sinks; flip via scaling sign
-                    if sgn > 0:
-                        st_s = dict(st_s)
-                        sk = "mass_source"
-                        st_s[sk] = -np.asarray(st_s[sk])
+                    st_s = _inject_sparse_leak(st0, amp, sign=sgn)
                     report_s = _audit(
                         st_s, [ConservationSpec(quantity="mass", volume="global")]
                     )
-                    if _is_flagged_budget(report_s, key):
-                        sparse_hit = True
-                        break
-                sparse_ge3.append(sparse_hit)
+                    sparse_ge3.append(_is_flagged_budget(report_s, key))
 
             if dim == "1d" and abs(mult - 5.0) < 1e-12:
                 for bld, qty, ftype in (
@@ -472,16 +477,17 @@ def test_3a_3b_3d_3f_leak_detection(dim: str, twin: str):
                     )
 
     rate_ge3 = float(np.mean(det_ge3)) if det_ge3 else 0.0
-    assert rate_ge3 >= 0.95, f"3A fail dim={dim} twin={twin}: {rate_ge3:.3f}"
+    assert rate_ge3 >= 0.95, f"3A fail dim={dim} twin={twin}: {rate_ge3:.3f} (strict pooled)"
 
     reliable = [m for m, xs in det_by_mult.items() if xs and float(np.mean(xs)) >= 0.95]
-    assert reliable, f"3B fail dim={dim} twin={twin}: no amplitude reached 0.95"
-    assert min(reliable) <= 3.0 + 1e-12, f"3B fail dim={dim} twin={twin}: smallest={min(reliable)}"
+    assert reliable, f"3B fail dim={dim} twin={twin}: no amplitude reached 0.95 (strict)"
+    assert min(reliable) <= 3.0 + 1e-12, (
+        f"3B fail dim={dim} twin={twin}: smallest={min(reliable)} (strict)"
+    )
 
     rate_sparse = float(np.mean(sparse_ge3)) if sparse_ge3 else 0.0
-    assert rate_sparse >= 0.95, f"3D fail dim={dim} twin={twin}: {rate_sparse:.3f}"
+    assert rate_sparse >= 0.95, f"3D fail dim={dim} twin={twin}: {rate_sparse:.3f} (strict pooled)"
     assert all(tax_ok), f"3F fail dim={dim} twin={twin}"
-
 
 @pytest.mark.parametrize("dim", ["1d", "2d"])
 def test_3h_floor_tightness(dim: str):

@@ -1,0 +1,134 @@
+{
+  "1d_mid_3x": {
+    "cycles": 4.0,
+    "mult": 3.0,
+    "dim": "1d",
+    "band": "mid",
+    "detection_rate": 0.375,
+    "n": 24,
+    "E_noise_clean_mean": 0.005504354041114831,
+    "E_noise_leak_mean": 0.005925627021538797,
+    "E_noise_rise": 1.0765344992849775
+  },
+  "1d_mid_5x": {
+    "cycles": 4.0,
+    "mult": 5.0,
+    "dim": "1d",
+    "band": "mid",
+    "detection_rate": 1.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.005504354041114831,
+    "E_noise_leak_mean": 0.00660857746641503,
+    "E_noise_rise": 1.200609084563273
+  },
+  "1d_mid_10x": {
+    "cycles": 4.0,
+    "mult": 10.0,
+    "dim": "1d",
+    "band": "mid",
+    "detection_rate": 1.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.005504354041114831,
+    "E_noise_leak_mean": 0.009154198432467222,
+    "E_noise_rise": 1.6630831454680859
+  },
+  "1d_high_3x": {
+    "cycles": 12.0,
+    "mult": 3.0,
+    "dim": "1d",
+    "band": "high",
+    "detection_rate": 0.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.005504354041114831,
+    "E_noise_leak_mean": 0.022515264699839405,
+    "E_noise_rise": 4.090446314256205
+  },
+  "1d_high_5x": {
+    "cycles": 12.0,
+    "mult": 5.0,
+    "dim": "1d",
+    "band": "high",
+    "detection_rate": 0.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.005504354041114831,
+    "E_noise_leak_mean": 0.03680075429352682,
+    "E_noise_rise": 6.6857534996192465
+  },
+  "1d_high_10x": {
+    "cycles": 12.0,
+    "mult": 10.0,
+    "dim": "1d",
+    "band": "high",
+    "detection_rate": 0.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.005504354041114831,
+    "E_noise_leak_mean": 0.07298142133970555,
+    "E_noise_rise": 13.258853045165708
+  },
+  "2d_mid_3x": {
+    "cycles": 3.0,
+    "mult": 3.0,
+    "dim": "2d",
+    "band": "mid",
+    "detection_rate": 0.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.0006577541451624359,
+    "E_noise_leak_mean": 0.001098978562866913,
+    "E_noise_rise": 1.6708044653911143
+  },
+  "2d_mid_5x": {
+    "cycles": 3.0,
+    "mult": 5.0,
+    "dim": "2d",
+    "band": "mid",
+    "detection_rate": 0.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.0006577541451624359,
+    "E_noise_leak_mean": 0.0016080110742184852,
+    "E_noise_rise": 2.4446992634632174
+  },
+  "2d_mid_10x": {
+    "cycles": 3.0,
+    "mult": 10.0,
+    "dim": "2d",
+    "band": "mid",
+    "detection_rate": 0.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.0006577541451624359,
+    "E_noise_leak_mean": 0.0030074564223882302,
+    "E_noise_rise": 4.57231086190346
+  },
+  "2d_high_3x": {
+    "cycles": 6.0,
+    "mult": 3.0,
+    "dim": "2d",
+    "band": "high",
+    "detection_rate": 0.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.0006577541451624359,
+    "E_noise_leak_mean": 0.0026040994001107925,
+    "E_noise_rise": 3.9590771403921696
+  },
+  "2d_high_5x": {
+    "cycles": 6.0,
+    "mult": 5.0,
+    "dim": "2d",
+    "band": "high",
+    "detection_rate": 0.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.0006577541451624359,
+    "E_noise_leak_mean": 0.0042506285583263454,
+    "E_noise_rise": 6.4623364057654555
+  },
+  "2d_high_10x": {
+    "cycles": 6.0,
+    "mult": 10.0,
+    "dim": "2d",
+    "band": "high",
+    "detection_rate": 0.0,
+    "n": 24,
+    "E_noise_clean_mean": 0.0006577541451624359,
+    "E_noise_leak_mean": 0.008424568277061215,
+    "E_noise_rise": 12.80808085972719
+  }
+}

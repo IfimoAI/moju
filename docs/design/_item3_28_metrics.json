@@ -294,7 +294,7 @@
       "10.0": 1.0
     }
   },
-  "go_no_go": "SHIP",
+  "go_no_go": "DROP",
   "far_rows": [
     [
       "1d",
@@ -338,5 +338,7 @@
       0.01935171458927465,
       300
     ]
-  ]
+  ],
+  "scoring": "strict_signed_trials_for_3A_3B_3D",
+  "note": "Either-sign is secondary only; see _item3_28_strict_metrics.json"
 }
