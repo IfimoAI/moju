@@ -4,10 +4,11 @@ Moju can score **global** and rectangular **control-volume** conservation balanc
 **opt-in** residual category. With no specs, overall admissibility matches the default
 (2.7.0) product. Supports **1D and 2D** rectangular volumes.
 
-**Release status (2.8.0):** retry **v2** (mean ∨ RMS dual check) **SHIP** — criteria
-**3A–3F and 3H** pass under strict signed-leak scoring on 1D and 2D. See
-[`docs/design/2.8.0-item3-v2-results.md`](../design/2.8.0-item3-v2-results.md)
-(v1 RMS-only DROP: [`2.8.0-item3-results.md`](../design/2.8.0-item3-results.md)).
+**Release status (2.8.0):** **v3 SHIP** — dual mean∨RMS with Šidák noise-only
+threshold (κ_s = 3.321). See
+[`docs/design/2.8.0-item3-v3-results.md`](../design/2.8.0-item3-v3-results.md).
+History: v1 DROP ([`2.8.0-item3-results.md`](../design/2.8.0-item3-results.md));
+v2 confirmation DROP ([`2.8.0-item3-v2-results.md`](../design/2.8.0-item3-v2-results.md)).
 
 ## Specs
 

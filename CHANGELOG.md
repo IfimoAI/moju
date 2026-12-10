@@ -8,19 +8,49 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- Opt-in **frame acceleration** (`FrameAccelerationSpec`) for body-frame momentum budgets and law residuals (Strakeline S1).
-
-- Opt-in **integral conservation budgets** v3 (`ConservationSpec`): dual mean∨RMS
-  checks with Šidák noise-only threshold
-  \(T \ge 3 E_{\mathrm{sys}} + \kappa_s E_{\mathrm{noise}}\) (κ_s = 3.321). v2
-  confirmation DROP (combined FAR) remediated; see
-  [`docs/design/2.8.0-item3-v3-results.md`](docs/design/2.8.0-item3-v3-results.md).
-  v1/v2 archives remain for history.
 - Opt-in **boundary / initial-condition audit** (`BoundarySpec`,
   `InitialConditionSpec`): noise-aware floors for all kinds (worst-point + EV
-  correction). Registered acceptance **SHIP**
+  correction). Defaults unchanged when specs are omitted.
   ([`docs/design/2.8.0-item2-results.md`](docs/design/2.8.0-item2-results.md);
   tutorial [`docs/tutorials/boundary-ic-audit.md`](docs/tutorials/boundary-ic-audit.md)).
+- Opt-in **integral conservation budgets** v3 (`ConservationSpec`): dual mean∨RMS
+  checks with Šidák noise-only threshold
+  \(T \ge 3 E_{\mathrm{sys}} + \kappa_s E_{\mathrm{noise}}\) (κ_s = 3.321).
+  Defaults unchanged when specs are omitted.
+  ([`docs/design/2.8.0-item3-v3-results.md`](docs/design/2.8.0-item3-v3-results.md);
+  tutorial [`docs/tutorials/conservation-budgets.md`](docs/tutorials/conservation-budgets.md)).
+- Opt-in **calibrated patch implied-identifiability** (`implied_identifiability="calibrated_patch"`)
+  with EIV / conformal scale `s` (#74). Default remains `"legacy"`.
+  ([`docs/design/2.8.0-item1-results.md`](docs/design/2.8.0-item1-results.md);
+  tutorial [`docs/tutorials/calibrated-patch-verdicts.md`](docs/tutorials/calibrated-patch-verdicts.md)).
+- Opt-in **frame acceleration** (`FrameAccelerationSpec`) for body-frame momentum
+  budgets and law residuals (Strakeline S1). Defaults unchanged when omitted.
+  ([`docs/design/2.8.0-item-s1-results.md`](docs/design/2.8.0-item-s1-results.md)).
+- Opt-in **oscillator implied \(C_m\), \(C_v\)** (`OscillatorSpec`) (Strakeline S3).
+  Defaults unchanged when omitted.
+  ([`docs/design/2.8.0-item-s3-results.md`](docs/design/2.8.0-item-s3-results.md)).
+- Opt-in **reference-relation registry** (Strakeline S4): versioned cylinder St–Re
+  and Cd–Re bands (`moju.monitor.reference_registry`).
+  ([`docs/design/2.8.0-item-s4-results.md`](docs/design/2.8.0-item-s4-results.md)).
+- Tutorial: [`docs/tutorials/strakeline-cylinder-pack.md`](docs/tutorials/strakeline-cylinder-pack.md).
+
+### Notes / known limitations
+
+- **Force–field consistency (Strakeline S2)** was evaluated and **not shipped**
+  (corrective field-integration attempt failed S2A). Results:
+  [`docs/design/2.8.0-item-s2-corrective-results.md`](docs/design/2.8.0-item-s2-corrective-results.md).
+  Archive: `archive/2.8.0-s2-force-field`. Follow-up: issue
+  [#96](https://github.com/IfimoAI/moju/issues/96).
+- **Conservation history:** v1 DROP
+  ([`docs/design/2.8.0-item3-results.md`](docs/design/2.8.0-item3-results.md);
+  archive `archive/2.8.0-item3-conservation-v1`); v2 confirmation DROP
+  ([`docs/design/2.8.0-item3-v2-results.md`](docs/design/2.8.0-item3-v2-results.md) /
+  [#87](https://github.com/IfimoAI/moju/pull/87)); **v3 shipped**
+  ([`docs/design/2.8.0-item3-v3-results.md`](docs/design/2.8.0-item3-v3-results.md)).
+- S1 noisy law residual reaches detection ≥0.95 at **5×** (not 3×) for all
+  registered σ/colour bands; S3 fixtures are synthetic oscillators only.
+- **Defaults remain unchanged** when the new opt-in specs / flags are unused
+  (2.7.0 product behaviour).
 
 ## [2.7.0] - 2026-12-09
 

@@ -4,11 +4,10 @@ Moju 2.7.0 can replace the legacy term-fraction identifiability gate with an
 **opt-in** calibrated patch pipeline: patches → noise-aware half-width `Y` →
 conformal scale `s` → patch verdicts. Defaults stay on `"legacy"` (2.6.0).
 
-**Release status:** the registered 2.7.0 go/no-go **failed** under the real
-legacy baseline (criteria 1A, 1E, 1G). See
-[`docs/design/2.7.0-item1-results.md`](../design/2.7.0-item1-results.md). The
-API remains in-tree as **experimental**; do not treat it as a shipped default
-path.
+**Release status (2.8.0):** **SHIP** as opt-in `implied_identifiability="calibrated_patch"`
+(#74). Default remains `"legacy"`. See
+[`docs/design/2.8.0-item1-results.md`](../design/2.8.0-item1-results.md)
+(2.7.0 DROP: [`2.7.0-item1-results.md`](../design/2.7.0-item1-results.md)).
 
 ## Enable
 
