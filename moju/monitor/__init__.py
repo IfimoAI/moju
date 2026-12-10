@@ -137,7 +137,7 @@ from moju.monitor.types import (
 from moju.monitor.conservation import ConservationSpec
 from moju.monitor.boundary_ic import BoundarySpec, InitialConditionSpec
 from moju.monitor.frame_acceleration import FrameAccelerationSpec
-from moju.monitor.oscillator import OscillatorSpec, stokes_wang_coefficients
+from moju.monitor.oscillator import OscillatorSpec, estimate_f0_welch, stokes_wang_coefficients
 from moju.monitor.reference_registry import ReferenceRelationRegistry, check_reference
 
 __all__ = [
@@ -222,6 +222,7 @@ __all__ = [
     "ConservationSpec",
     "FrameAccelerationSpec",
     "OscillatorSpec",
+    "estimate_f0_welch",
     "stokes_wang_coefficients",
     "ReferenceRelationRegistry",
     "check_reference",

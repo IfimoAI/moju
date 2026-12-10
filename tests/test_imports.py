@@ -132,7 +132,12 @@ def test_monitor_module_has_all():
         "enrich_derived_state_from_constitutive_audits",
         "pretty_residual_key",
         "pretty_category_name",
-    } | NEW_1_2_0_MONITOR_EXPORTS | NEW_1_4_0_MONITOR_EXPORTS | NEW_2_0_MONITOR_EXPORTS | NEW_2_6_0_MONITOR_EXPORTS | NEW_2_8_0_MONITOR_EXPORTS
+    } | NEW_1_2_0_MONITOR_EXPORTS | NEW_1_4_0_MONITOR_EXPORTS | NEW_2_0_MONITOR_EXPORTS | NEW_2_6_0_MONITOR_EXPORTS | NEW_2_8_0_MONITOR_EXPORTS | NEW_2_9_0_MONITOR_EXPORTS
+
+
+NEW_2_9_0_MONITOR_EXPORTS = {
+    "estimate_f0_welch",
+}
 
 
 NEW_1_2_0_MONITOR_EXPORTS = {

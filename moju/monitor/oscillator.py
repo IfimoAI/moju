@@ -5,12 +5,16 @@ Fluid force model (per unit length):
   F_fluid = -C_m · m_d · ÿ - C_v · (ρ D U) · ẏ + residual
   m_d = ρ π D² / 4
   C_v normalisation: ``rho_D_U`` (dimensionless).
+
+2.9.0 realism (opt-in; defaults preserve 2.8.0 behaviour):
+  - ``bandpass=True/"auto"``: estimate f0 from Welch peak of y (no true f0 input)
+  - ``window="steady"|"sliding"`` / ``t_range``: analysis windows
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Mapping, MutableMapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, MutableMapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -19,6 +23,7 @@ TAU = 1e-12
 # Stokes–Wang small-KC validity (stated)
 SW_KC_MAX = 0.2
 SW_BETA_RANGE = (10.0, 1000.0)
+BANDPASS_REL_DEFAULT = 0.30
 
 
 @dataclass
@@ -33,6 +38,11 @@ class OscillatorSpec:
     U: Optional[float] = None
     dt: Optional[float] = None
     imply_added: bool = True
+    bandpass: Union[bool, str, None] = None
+    bandpass_rel: float = BANDPASS_REL_DEFAULT
+    t_range: Optional[Tuple[float, float]] = None
+    window: str = "full"  # full | steady | sliding
+    n_windows: int = 5
     name: str = "oscillator"
 
 
@@ -102,6 +112,124 @@ def _window_ls(
     return Cm, Cv, float(h[0]), float(h[1]), True, "ok"
 
 
+def estimate_f0_welch(y: np.ndarray, dt: float) -> float:
+    """
+    Response frequency from Welch spectrum of ``y`` with parabolic peak refinement.
+
+    Registered (amendment 2a): segment length min(256, N//4), Hann, 50% overlap.
+    """
+    from scipy.signal import welch
+
+    y = np.asarray(y, dtype=float).reshape(-1)
+    n = int(y.size)
+    if n < 16 or dt <= 0.0:
+        return float("nan")
+    nperseg = int(min(256, max(16, n // 4)))
+    noverlap = nperseg // 2
+    freqs, pxx = welch(
+        y - np.mean(y),
+        fs=1.0 / float(dt),
+        window="hann",
+        nperseg=nperseg,
+        noverlap=noverlap,
+        detrend=False,
+    )
+    if freqs.size < 3:
+        return float("nan")
+    # ignore DC bin
+    k0 = 1 + int(np.argmax(pxx[1:]))
+    if k0 <= 0 or k0 >= freqs.size - 1:
+        return float(freqs[k0])
+    # parabolic refinement on log-power
+    a = float(np.log(max(pxx[k0 - 1], TAU)))
+    b = float(np.log(max(pxx[k0], TAU)))
+    c = float(np.log(max(pxx[k0 + 1], TAU)))
+    denom = a - 2.0 * b + c
+    if abs(denom) < TAU:
+        return float(freqs[k0])
+    delta = 0.5 * (a - c) / denom
+    delta = float(np.clip(delta, -1.0, 1.0))
+    df = float(freqs[1] - freqs[0])
+    return float(freqs[k0] + delta * df)
+
+
+def _bandpass_zero_phase(sig: np.ndarray, dt: float, f_lo: float, f_hi: float) -> np.ndarray:
+    from scipy.signal import butter, filtfilt
+
+    fs = 1.0 / float(dt)
+    nyq = 0.5 * fs
+    lo = max(float(f_lo) / nyq, 1e-6)
+    hi = min(float(f_hi) / nyq, 0.999)
+    if not (0.0 < lo < hi < 1.0):
+        return np.asarray(sig, dtype=float)
+    b, a = butter(2, [lo, hi], btype="band")
+    return filtfilt(b, a, np.asarray(sig, dtype=float))
+
+
+def _apply_time_window(
+    y: np.ndarray,
+    F: np.ndarray,
+    dt: float,
+    *,
+    window: str,
+    t_range: Optional[Tuple[float, float]],
+) -> Tuple[np.ndarray, np.ndarray]:
+    y = np.asarray(y, dtype=float).reshape(-1)
+    F = np.asarray(F, dtype=float).reshape(-1)
+    n = y.size
+    t = np.arange(n, dtype=float) * float(dt)
+    if t_range is not None:
+        t0, t1 = float(t_range[0]), float(t_range[1])
+        m = (t >= t0) & (t <= t1)
+        return y[m], F[m]
+    w = str(window or "full").lower()
+    if w == "steady":
+        # registered default: last 70%
+        i0 = int(0.30 * n)
+        return y[i0:], F[i0:]
+    return y, F
+
+
+def _sliding_fits(
+    y: np.ndarray,
+    F: np.ndarray,
+    dt: float,
+    md: float,
+    rho_DU: float,
+    n_windows: int,
+) -> Tuple[float, float, float, float, bool, str]:
+    n = int(y.size)
+    nw = max(int(n_windows), 2)
+    # overlapping halves
+    win = max(n // nw, 8)
+    Cms, Cvs, hCms, hCvs = [], [], [], []
+    for i in range(nw):
+        a = int(i * (n - win) / max(nw - 1, 1))
+        b = min(a + win, n)
+        if b - a < 8:
+            continue
+        yy = y[a:b]
+        FF = F[a:b]
+        ydot = _deriv(yy, dt)
+        yddot = _deriv(ydot, dt)
+        Cm, Cv, hCm, hCv, ok, reason = _window_ls(yddot, ydot, FF, md, rho_DU)
+        if ok:
+            Cms.append(Cm)
+            Cvs.append(Cv)
+            hCms.append(hCm)
+            hCvs.append(hCv)
+    if not Cms:
+        return np.nan, np.nan, np.nan, np.nan, False, "sliding_no_window"
+    return (
+        float(np.median(Cms)),
+        float(np.median(Cvs)),
+        float(np.median(hCms)),
+        float(np.median(hCvs)),
+        True,
+        "ok",
+    )
+
+
 def evaluate_oscillator(
     state: Mapping[str, Any],
     specs: Sequence[OscillatorSpec],
@@ -114,6 +242,23 @@ def evaluate_oscillator(
             dtype=float,
         )
         dt = float(spec.dt or state.get("ht") or state.get("dt") or 1.0)
+
+        f0_hat = None
+        bp = spec.bandpass
+        use_bp = bp is True or (isinstance(bp, str) and bp.lower() in ("auto", "true", "on"))
+        if use_bp:
+            f0_hat = estimate_f0_welch(y, dt)
+            if np.isfinite(f0_hat) and f0_hat > 0.0:
+                rel = float(spec.bandpass_rel)
+                f_lo = max((1.0 - rel) * f0_hat, 0.0)
+                f_hi = (1.0 + rel) * f0_hat
+                y = _bandpass_zero_phase(y, dt, f_lo, f_hi)
+                F = _bandpass_zero_phase(F, dt, f_lo, f_hi)
+
+        y, F = _apply_time_window(
+            y, F, dt, window=str(spec.window), t_range=spec.t_range
+        )
+
         ydot = _deriv(y, dt)
         yddot = _deriv(ydot, dt)
         rho, D = float(spec.rho), float(spec.D)
@@ -140,6 +285,9 @@ def evaluate_oscillator(
             "m_d": md,
             "single_frequency": single_freq,
             "known_m_k": known_mk,
+            "f0_hat": f0_hat,
+            "window": str(spec.window),
+            "bandpass": bool(use_bp),
         }
 
         if motion_small:
@@ -173,7 +321,12 @@ def evaluate_oscillator(
             rows.append(row)
             continue
 
-        Cm, Cv, hCm, hCv, ok, reason = _window_ls(yddot, ydot, F, md, rho_DU)
+        if str(spec.window).lower() == "sliding":
+            Cm, Cv, hCm, hCv, ok, reason = _sliding_fits(
+                y, F, dt, md, rho_DU, int(spec.n_windows)
+            )
+        else:
+            Cm, Cv, hCm, hCv, ok, reason = _window_ls(yddot, ydot, F, md, rho_DU)
         row.update(
             {
                 "identifiable": ok,
@@ -240,6 +393,8 @@ __all__ = [
     "ETA_ATT",
     "SW_KC_MAX",
     "SW_BETA_RANGE",
+    "BANDPASS_REL_DEFAULT",
+    "estimate_f0_welch",
     "evaluate_oscillator",
     "stokes_wang_coefficients",
     "attach_oscillator_residuals",
