@@ -81,6 +81,9 @@ Issues = "https://github.com/IfimoAI/moju/issues"
 where = ["."]
 include = ["moju*"]
 
+[tool.setuptools.package-data]
+moju = ["monitor/reference_data/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
