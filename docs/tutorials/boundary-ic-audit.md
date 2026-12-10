@@ -70,3 +70,6 @@ on the face-difference series. Report fields include `floor_noise`, `error_floor
   envelope around the conservation noise estimator.
 - Curved / masked walls (e.g. cylinder no-slip on a regular grid) need an explicit
   mask and carry near-wall interpolation error — see the Strakeline pack plan.
+- **Limitation:** masked curved-wall no-slip checks were **not** validated on noisy
+  data in the 2.8.0 BC/IC gates (domain faces only). In 2.9.0 evaluation the noisy
+  false-alarm rate on a cylinder mask was **0.033–0.040**.
