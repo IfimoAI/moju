@@ -139,6 +139,7 @@ from moju.monitor.boundary_ic import BoundarySpec, InitialConditionSpec
 from moju.monitor.frame_acceleration import FrameAccelerationSpec
 from moju.monitor.force_field import ForceFieldSpec
 from moju.monitor.oscillator import OscillatorSpec, stokes_wang_coefficients
+from moju.monitor.reference_registry import ReferenceRelationRegistry, check_reference
 
 __all__ = [
     "audit_meta",
@@ -224,6 +225,8 @@ __all__ = [
     "ForceFieldSpec",
     "OscillatorSpec",
     "stokes_wang_coefficients",
+    "ReferenceRelationRegistry",
+    "check_reference",
     "ConstitutiveCustomSpec",
     "InitialConditionSpec",
     "GroupSpec",

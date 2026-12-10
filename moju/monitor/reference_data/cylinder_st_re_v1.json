@@ -1,0 +1,17 @@
+{
+  "name": "cylinder_st_re_v1",
+  "version": 1,
+  "quantity": "St",
+  "inputs": ["Re"],
+  "citation": "Roshko, NACA TN 3169 (1954); public laminar-shedding St–Re form St≈0.212(1−21.2/Re).",
+  "validity": {
+    "Re": [50.0, 180.0]
+  },
+  "predictor": {
+    "type": "affine_inv_re",
+    "a": 0.212,
+    "b": 21.2,
+    "tol_abs": 0.02
+  },
+  "notes": "Stationary circular cylinder in cross-flow; laminar vortex-shedding band only."
+}
