@@ -136,6 +136,7 @@ from moju.monitor.types import (
 )
 from moju.monitor.conservation import ConservationSpec
 from moju.monitor.boundary_ic import BoundarySpec, InitialConditionSpec
+from moju.monitor.frame_acceleration import FrameAccelerationSpec
 
 __all__ = [
     "audit_meta",
@@ -217,6 +218,7 @@ __all__ = [
     "BoundCheck",
     "BoundarySpec",
     "ConservationSpec",
+    "FrameAccelerationSpec",
     "ConstitutiveCustomSpec",
     "InitialConditionSpec",
     "GroupSpec",

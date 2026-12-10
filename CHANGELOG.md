@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Opt-in **frame acceleration** (`FrameAccelerationSpec`) for body-frame momentum budgets and law residuals (Strakeline S1).
+
 - Opt-in **integral conservation budgets** v3 (`ConservationSpec`): dual mean∨RMS
   checks with Šidák noise-only threshold
   \(T \ge 3 E_{\mathrm{sys}} + \kappa_s E_{\mathrm{noise}}\) (κ_s = 3.321). v2

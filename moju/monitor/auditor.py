@@ -2532,6 +2532,7 @@ class ResidualEngine:
         conservation_specs: Optional[Sequence[Any]] = None,
         boundary_specs: Optional[Sequence[Any]] = None,
         initial_condition_specs: Optional[Sequence[Any]] = None,
+        frame_acceleration: Optional[Any] = None,
     ):
         law_implied_enabled = bool(law_implied_audits)
         implied_err_enabled = bool(implied_error_estimates)
@@ -2578,6 +2579,7 @@ class ResidualEngine:
         self.conservation_specs = list(conservation_specs or [])
         self.boundary_specs = list(boundary_specs or [])
         self.initial_condition_specs = list(initial_condition_specs or [])
+        self.frame_acceleration = frame_acceleration
         self.laws_spec = resolve_law_specs(specs_to_engine_dicts(laws))
         self.groups_spec = specs_to_engine_dicts(groups)
         self.constitutive_audit = specs_to_engine_dicts(constitutive_audit)
@@ -3287,6 +3289,32 @@ class ResidualEngine:
             fn = _get_fn(spec, Laws)
             residuals["laws"][name] = fn(**kwargs)
 
+        if self.frame_acceleration is not None:
+            from moju.monitor.frame_acceleration import (
+                _eval_field,
+                frame_law_correction,
+                inject_frame_into_residuals,
+            )
+            import numpy as _np
+
+            fa = self.frame_acceleration
+            corr = frame_law_correction(fa, state_pred_built)
+            if corr is not None and fa.apply_to_laws:
+                inject_frame_into_residuals(residuals.get("laws") or {}, corr)
+            # Dedicated residual: u_t (+ a_frame when apply_to_laws). Admissible iff ≈ 0.
+            u_t = state_pred_built.get("u_t")
+            if u_t is not None:
+                ut = _np.asarray(u_t, dtype=float)
+                a = _np.asarray(_eval_field(fa.a_frame, state_pred_built), dtype=float)
+                if fa.apply_to_laws:
+                    try:
+                        frame_res = ut + a
+                    except ValueError:
+                        frame_res = ut + _np.reshape(a, ut.shape)
+                else:
+                    frame_res = ut
+                residuals.setdefault("laws", {})["frame_momentum"] = jnp.asarray(frame_res)
+
         def _run_specs(
             specs: Sequence[Dict[str, Any]],
             *,
@@ -3494,10 +3522,12 @@ class ResidualEngine:
         conservation_budgets: List[Dict[str, Any]] = []
         if self.conservation_specs:
             from moju.monitor.conservation import attach_conservation_residuals
+            from moju.monitor.frame_acceleration import apply_frame_source_to_state
 
+            cons_state = apply_frame_source_to_state(state_pred_built, self.frame_acceleration)
             conservation_budgets = attach_conservation_residuals(
                 residuals,
-                merged,
+                cons_state,
                 conservation_specs=self.conservation_specs,
                 constants=self.constants,
             )
