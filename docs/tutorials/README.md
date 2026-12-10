@@ -1,5 +1,8 @@
 # Moju tutorials
 
+## 2.8.0
+- [Integral conservation budgets](conservation-budgets.md)
+
 ## 2.7.0
 - [Agent interface (JSON / CLI / MCP)](agent-interface.md)
 

@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in **integral conservation budgets** (`ConservationSpec`,
+  `ResidualEngine(..., conservation_specs=...)`): 1D/2D rectangular volumes;
+  dual mean∨RMS checks with \(n_{\mathrm{eff}}\)-scaled mean floor; κ = 3.
+  Registered acceptance **SHIP** under strict scoring
+  ([`docs/design/2.8.0-item3-v2-results.md`](docs/design/2.8.0-item3-v2-results.md);
+  tutorial [`docs/tutorials/conservation-budgets.md`](docs/tutorials/conservation-budgets.md)).
+  v1 RMS-only attempt DROP archived at `archive/2.8.0-item3-conservation-v1`.
+
 ## [2.7.0] - 2026-12-09
 
 ### Added

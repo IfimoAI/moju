@@ -134,6 +134,7 @@ from moju.monitor.types import (
     Scoring,
     report_json_schema,
 )
+from moju.monitor.conservation import ConservationSpec
 
 __all__ = [
     "audit_meta",
@@ -213,6 +214,7 @@ __all__ = [
     "write_model_card_snippet",
     "AuditReport",
     "BoundCheck",
+    "ConservationSpec",
     "ConstitutiveCustomSpec",
     "GroupSpec",
     "KeyDeclaration",

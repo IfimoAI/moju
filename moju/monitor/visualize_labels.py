@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, List, Tuple
 
-_CATEGORY_PREFIXES = frozenset({"laws", "constitutive", "scaling", "data"})
+_CATEGORY_PREFIXES = frozenset({"laws", "constitutive", "scaling", "data", "conservation"})
 
 _CLOSURE_SUFFIX_LABELS: Dict[str, str] = {
     "chain_dx": "Spatial Consistency",
@@ -22,6 +22,7 @@ _CATEGORY_DISPLAY: Dict[str, str] = {
     "constitutive": "Constitutive Relations",
     "scaling": "Scaling and Similarity",
     "data": "Data",
+    "conservation": "Conservation",
 }
 
 

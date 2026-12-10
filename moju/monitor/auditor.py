@@ -656,6 +656,11 @@ def _state_derived_scale_per_key(
             out[k] = float(jax.device_get(scale)) if to_python else float(scale)
             sources[k] = "state_derived"
             continue
+        if prefix == "conservation":
+            # Residual is max(ratio_mean, ratio_rms) already; keep scale_k = 1.
+            out[k] = 1.0
+            sources[k] = "conservation_floor"
+            continue
         out[k] = _default_unit_scale_k(to_python=to_python)
         sources[k] = "fixed"
     return out, sources
@@ -712,7 +717,7 @@ def _compute_log_step_metrics(
         return []
     first_rms = log[0].get("rms", {})
     out: List[Dict[str, Any]] = []
-    category_buckets = ("laws", "constitutive", "scaling", "data")
+    category_buckets = ("laws", "constitutive", "scaling", "data", "conservation")
     for entry in log:
         rms = entry.get("rms", {})
         r_max = entry.get("r_max") or {}
@@ -1278,6 +1283,22 @@ def audit(
         "monitor_run_mode": (log[-1].get("run_mode") if log else None),
         "implied_scoring_settings": dict(log[-1]["implied_scoring_settings"]),
     }
+    if log and log[-1].get("conservation_budgets"):
+        budgets = list(log[-1]["conservation_budgets"])
+        for b in budgets:
+            rk = b.get("residual_key")
+            rep = (last_report_per_key or {}).get(rk) if rk else None
+            if isinstance(rep, dict):
+                b["r_norm"] = rep.get("r_norm")
+                b["score"] = rep.get("admissibility_score")
+                b["admissibility_level"] = rep.get("admissibility_level")
+        report["conservation_budgets"] = budgets
+        log[-1]["conservation_budgets"] = budgets
+        cons_types = sorted(
+            {str(b.get("failure_type")) for b in budgets if b.get("failure_type")}
+        )
+        prev = list(report.get("failure_types") or [])
+        report["failure_types"] = sorted(set(prev) | set(cons_types))
     if log[-1].get("derivative_provenance"):
         report["derivative_provenance"] = dict(log[-1]["derivative_provenance"])
     if log[-1].get("law_sources"):
@@ -2462,6 +2483,7 @@ class ResidualEngine:
         regions: Any = None,
         region_names: Optional[Mapping[Any, str]] = None,
         region_min_points: Optional[int] = None,
+        conservation_specs: Optional[Sequence[Any]] = None,
     ):
         law_implied_enabled = bool(law_implied_audits)
         implied_err_enabled = bool(implied_error_estimates)
@@ -2505,6 +2527,7 @@ class ResidualEngine:
 
         self.constants = dict(constants or {})
         self.implied_error_estimates = bool(implied_err_enabled)
+        self.conservation_specs = list(conservation_specs or [])
         self.laws_spec = resolve_law_specs(specs_to_engine_dicts(laws))
         self.groups_spec = specs_to_engine_dicts(groups)
         self.constitutive_audit = specs_to_engine_dicts(constitutive_audit)
@@ -3418,6 +3441,17 @@ class ResidualEngine:
             # Sidecar (not part of the flattened/log residuals; surfaced for visualisation)
             residuals["closure_debug"] = closure_debug
 
+        conservation_budgets: List[Dict[str, Any]] = []
+        if self.conservation_specs:
+            from moju.monitor.conservation import attach_conservation_residuals
+
+            conservation_budgets = attach_conservation_residuals(
+                residuals,
+                merged,
+                conservation_specs=self.conservation_specs,
+                constants=self.constants,
+            )
+
         if ref_for_audits is not None:
             state_ref_built = _maybe_nd_convert(
                 self._state_builder(_state_ref_raw_after_derived(ref_for_audits))
@@ -4023,6 +4057,9 @@ class ResidualEngine:
                     n_global,
                     float(implied_scoring_opts.get("implied_percentile", 95.0)),
                 )
+
+        if conservation_budgets:
+            entry["conservation_budgets"] = list(conservation_budgets)
 
         return residuals, entry
 
