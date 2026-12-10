@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-09
+
+### Added
+
+- Report schema **2.1** (additive optional fields for violations / verdicts / `Y`
+  / conformal metadata when present).
+- CLI: `moju audit <config> --json` (no new core dependencies).
+- Optional `moju[mcp]` read-only MCP server (`mcp>=1.0,<2`): explicit file paths
+  only; `import moju` does not import the MCP SDK.
+- Tutorial: `docs/tutorials/agent-interface.md`.
+
+### Notes / known limitations
+
+- BC/IC audit, integral conservation budgets, and calibrated patch verdicts were
+  **evaluated and not shipped** in 2.7.0 (go/no-go DROP). Results:
+  [`docs/design/2.7.0-item1-results.md`](docs/design/2.7.0-item1-results.md),
+  [`docs/design/2.7.0-item2-results.md`](docs/design/2.7.0-item2-results.md),
+  [`docs/design/2.7.0-item3-results.md`](docs/design/2.7.0-item3-results.md).
+  Registration log: [`docs/design/2.7.0-registration-log.md`](docs/design/2.7.0-registration-log.md).
+  Archives: `archive/2.7.0-item1-calibrated`, `archive/2.7.0-item2-bcic`,
+  `archive/2.7.0-item3-conservation`. Fresh seeds required for any 2.8 retry
+  (issues #74–#76).
+- Defaults remain 2.6.0 when the new agent surface is unused.
+
 ## [2.6.0] - 2026-12-09
 
 ### Added
