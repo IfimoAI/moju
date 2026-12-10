@@ -5,6 +5,11 @@ Fluid force model (per unit length):
   F_fluid = -C_m · m_d · ÿ - C_v · (ρ D U) · ẏ + residual
   m_d = ρ π D² / 4
   C_v normalisation: ``rho_D_U`` (dimensionless).
+
+**Limitation (2.9.0):** use on **clean, steady, single-mode** signals. A realism
+attempt (harmonics ≤20%, startup transients) **DROP**ped: harmonic C_v coverage
+failed and median relative error with transients was ~28%. See
+``docs/design/2.9.0-item2-results.md``.
 """
 
 from __future__ import annotations

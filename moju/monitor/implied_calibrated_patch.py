@@ -1,6 +1,11 @@
 """
 Calibrated patch implied-identifiability (Moju 2.8.0 #74).
 
+**Experimental (2.9.0 record correction).** A every-cell re-score of saved
+``_item1_28_cells.json`` under amendment E fails criterion 1D (abstained cells
+scored as zero calibrated retention). The API is retained; default remains
+``implied_identifiability="legacy"``. See ``docs/design/2.8.0-item1-rescore.md``.
+
 Opt-in pipeline: uniform patches → patch LS/quotient → EIV attenuation gate
 (η_att=0.10) → optional deattenuation → noise-aware half-width Y_EIV →
 conformal scale s → patch verdicts. Default ``implied_identifiability="legacy"``

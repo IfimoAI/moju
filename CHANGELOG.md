@@ -4,6 +4,39 @@ All notable changes to moju are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2.9.0] - unreleased
+
+### Added
+
+- Opt-in **force–field consistency** (`ForceFieldSpec`, Strakeline S2 / #96):
+  exact-circle fluid-side ∮(−pI+τ)·n with interior NaN blanking; gate
+  \(E_{\mathrm{interp}}\) from single-grid bicubic vs fluid-quad (\(C_{\mathrm{sg}}=1\)).
+  Dual-set SHIP: [`docs/design/2.9.0-item1-results.md`](docs/design/2.9.0-item1-results.md).
+
+### Dropped (evaluated, not shipped)
+
+- **S3 realism** (harmonics / AM / transients / switching): S3A/S3B fail
+  ([`docs/design/2.9.0-item2-results.md`](docs/design/2.9.0-item2-results.md)).
+- **Multi-body piggyback mask helpers:** noisy FAR on main cylinder mask
+  0.033–0.040 ([`docs/design/2.9.0-item3-results.md`](docs/design/2.9.0-item3-results.md)).
+
+### Corrected / limitations
+
+- Masked **curved-wall** no-slip was not gated on noisy data in 2.8.0 BC/IC
+  (domain faces only); 2.9.0 cylinder-mask noisy FAR = 0.033–0.040
+  ([#103](https://github.com/IfimoAI/moju/issues/103)).
+- **`calibrated_patch` marked experimental**: every-cell 1D re-score of saved
+  `#74` cells fails under amendment E
+  ([`docs/design/2.8.0-item1-rescore.md`](docs/design/2.8.0-item1-rescore.md)).
+  API retained; default remains `"legacy"`.
+- **OscillatorSpec**: document clean/steady-only use after S3 realism DROP
+  (Fourier-projection follow-up [#104](https://github.com/IfimoAI/moju/issues/104)).
+
+### Notes
+
+- Defaults unchanged when new opt-in specs are unused.
+- Tutorial: [`docs/tutorials/strakeline-cylinder-pack.md`](docs/tutorials/strakeline-cylinder-pack.md).
+
 ## [2.8.0] - 2026-12-10
 
 ### Added
@@ -21,6 +54,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   tutorial [`docs/tutorials/conservation-budgets.md`](docs/tutorials/conservation-budgets.md)).
 - Opt-in **calibrated patch implied-identifiability** (`implied_identifiability="calibrated_patch"`)
   with EIV / conformal scale `s` (#74). Default remains `"legacy"`.
+  **Experimental as of 2.9.0 record correction** (every-cell 1D re-score fails).
   ([`docs/design/2.8.0-item1-results.md`](docs/design/2.8.0-item1-results.md);
   tutorial [`docs/tutorials/calibrated-patch-verdicts.md`](docs/tutorials/calibrated-patch-verdicts.md)).
 - Opt-in **frame acceleration** (`FrameAccelerationSpec`) for body-frame momentum
@@ -49,6 +83,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   ([`docs/design/2.8.0-item3-v3-results.md`](docs/design/2.8.0-item3-v3-results.md)).
 - S1 noisy law residual reaches detection ≥0.95 at **5×** (not 3×) for all
   registered σ/colour bands; S3 fixtures are synthetic oscillators only.
+- Masked curved-wall no-slip **not** gated on noisy twins in #75 (faces only);
+  see 2.9.0 Item 3 FAR 0.033–0.040 and [#103](https://github.com/IfimoAI/moju/issues/103).
 - **Defaults remain unchanged** when the new opt-in specs / flags are unused
   (2.7.0 product behaviour).
 
