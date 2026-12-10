@@ -4,7 +4,7 @@ All notable changes to moju are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [2.9.0] - unreleased
+## [2.9.0] - 2026-12-10
 
 ### Added
 
@@ -20,7 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Multi-body piggyback mask helpers:** noisy FAR on main cylinder mask
   0.033–0.040 ([`docs/design/2.9.0-item3-results.md`](docs/design/2.9.0-item3-results.md)).
 
-### Corrected / limitations
+### Corrections to 2.8.0 documentation
 
 - Masked **curved-wall** no-slip was not gated on noisy data in 2.8.0 BC/IC
   (domain faces only); 2.9.0 cylinder-mask noisy FAR = 0.033–0.040
@@ -29,11 +29,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `#74` cells fails under amendment E
   ([`docs/design/2.8.0-item1-rescore.md`](docs/design/2.8.0-item1-rescore.md)).
   API retained; default remains `"legacy"`.
-- **OscillatorSpec**: document clean/steady-only use after S3 realism DROP
-  (Fourier-projection follow-up [#104](https://github.com/IfimoAI/moju/issues/104)).
 
 ### Notes
 
+- **OscillatorSpec**: use on clean, steady, single-mode signals only after S3
+  realism DROP (Fourier-projection follow-up
+  [#104](https://github.com/IfimoAI/moju/issues/104)).
 - Defaults unchanged when new opt-in specs are unused.
 - Tutorial: [`docs/tutorials/strakeline-cylinder-pack.md`](docs/tutorials/strakeline-cylinder-pack.md).
 
