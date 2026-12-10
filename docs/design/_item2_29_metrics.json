@@ -1,0 +1,305 @@
+{
+  "run_manifest": {
+    "code_sha": "2d0fa17e8b6721dd9fbe39fb01da53669db41fd3",
+    "plan_sha": "1722a9a687ee1c860ba22fa184d3e7fb5b674b7a",
+    "started_utc": "2026-12-10T21:49:12.420453+00:00",
+    "finished_utc": "2026-12-10T21:49:13.519526+00:00",
+    "elapsed_s": 1.074887990951538,
+    "seeds_primary": [
+      4501,
+      4530
+    ],
+    "seeds_confirm": [
+      4531,
+      4560
+    ],
+    "gate_path_note": "Production path: bandpass estimates f0 from Welch(y); no true f0; transient uses default last-70% window; no extra grids."
+  },
+  "sets": {
+    "primary": {
+      "set": "primary",
+      "gate": {
+        "H": {
+          "n": 30,
+          "coverage_Cm": 0.9333333333333333,
+          "coverage_Cv": 0.4666666666666667,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.06697690479778423,
+          "sharpness": 0.06134421171907624,
+          "ni_rate": null,
+          "f0_rel_err_med": 0.0,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        },
+        "N": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 1.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.0008199626709387332,
+          "sharpness": 0.024319919327798513,
+          "ni_rate": null,
+          "f0_rel_err_med": null,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        },
+        "AM": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 1.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.01925923589384283,
+          "sharpness": 0.12097245904781552,
+          "ni_rate": null,
+          "f0_rel_err_med": 6.753594250508144e-07,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        },
+        "T": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 0.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.2776140735947463,
+          "sharpness": 0.06459594409035893,
+          "ni_rate": null,
+          "f0_rel_err_med": 6.036671778897329e-06,
+          "by_ramp": {
+            "0.1": 0.2628046499210886,
+            "0.2": 0.27263417662806017,
+            "0.3": 0.28259397056143243,
+            "0.4": 0.3007979391299877
+          }
+        },
+        "NI": {
+          "n": 0,
+          "coverage_Cm": NaN,
+          "coverage_Cv": NaN,
+          "band": 0.0,
+          "median_rel_err": NaN,
+          "sharpness": NaN,
+          "ni_rate": 1.0,
+          "f0_rel_err_med": null,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        },
+        "SWANG": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 1.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": NaN,
+          "sharpness": NaN,
+          "ni_rate": null,
+          "f0_rel_err_med": null,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        }
+      },
+      "report": {
+        "SW": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 0.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.08152139338922486,
+          "sharpness": 0.05366231941798471,
+          "ni_rate": null,
+          "f0_rel_err_med": 0.15273896627388406,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        },
+        "PARITY": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 1.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.001436078394042653,
+          "sharpness": 0.027671572344629622,
+          "ni_rate": null,
+          "f0_rel_err_med": null,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        }
+      },
+      "criteria": {
+        "S3A": false,
+        "S3B": false,
+        "S3C": true,
+        "S3D": true
+      },
+      "pass": false
+    },
+    "confirmation": {
+      "set": "confirmation",
+      "gate": {
+        "H": {
+          "n": 30,
+          "coverage_Cm": 0.7666666666666667,
+          "coverage_Cv": 0.5666666666666667,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.058630680979083506,
+          "sharpness": 0.06119296029985603,
+          "ni_rate": null,
+          "f0_rel_err_med": 0.0,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        },
+        "N": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 1.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.0008718484795533383,
+          "sharpness": 0.023966288161045485,
+          "ni_rate": null,
+          "f0_rel_err_med": null,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        },
+        "AM": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 1.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.01925923589384283,
+          "sharpness": 0.12097245904781552,
+          "ni_rate": null,
+          "f0_rel_err_med": 6.753594250508144e-07,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        },
+        "T": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 0.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.2776140735947463,
+          "sharpness": 0.06459594409035893,
+          "ni_rate": null,
+          "f0_rel_err_med": 9.306519697549476e-06,
+          "by_ramp": {
+            "0.1": 0.2628046499210886,
+            "0.2": 0.27263417662806017,
+            "0.3": 0.28259397056143243,
+            "0.4": 0.3007979391299877
+          }
+        },
+        "NI": {
+          "n": 0,
+          "coverage_Cm": NaN,
+          "coverage_Cv": NaN,
+          "band": 0.0,
+          "median_rel_err": NaN,
+          "sharpness": NaN,
+          "ni_rate": 1.0,
+          "f0_rel_err_med": null,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        },
+        "SWANG": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 1.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": NaN,
+          "sharpness": NaN,
+          "ni_rate": null,
+          "f0_rel_err_med": null,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        }
+      },
+      "report": {
+        "SW": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 0.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.08152139338922486,
+          "sharpness": 0.05366231941798471,
+          "ni_rate": null,
+          "f0_rel_err_med": 0.15273896627388406,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        },
+        "PARITY": {
+          "n": 30,
+          "coverage_Cm": 1.0,
+          "coverage_Cv": 1.0,
+          "band": 0.7904554884989669,
+          "median_rel_err": 0.001079111583245802,
+          "sharpness": 0.02737928328323059,
+          "ni_rate": null,
+          "f0_rel_err_med": null,
+          "by_ramp": {
+            "0.1": null,
+            "0.2": null,
+            "0.3": null,
+            "0.4": null
+          }
+        }
+      },
+      "criteria": {
+        "S3A": false,
+        "S3B": false,
+        "S3C": true,
+        "S3D": true
+      },
+      "pass": false
+    }
+  },
+  "go_no_go": "DROP"
+}
