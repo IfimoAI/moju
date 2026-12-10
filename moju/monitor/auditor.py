@@ -1318,6 +1318,8 @@ def audit(
         )
         prev = list(report.get("failure_types") or [])
         report["failure_types"] = sorted(set(prev) | set(cons_types))
+    if log and log[-1].get("oscillator_reports"):
+        report["oscillator_reports"] = list(log[-1]["oscillator_reports"])
     if log and log[-1].get("violation_locations"):
         from moju.monitor.boundary_ic import enrich_violation_locations
 
@@ -2533,6 +2535,7 @@ class ResidualEngine:
         boundary_specs: Optional[Sequence[Any]] = None,
         initial_condition_specs: Optional[Sequence[Any]] = None,
         frame_acceleration: Optional[Any] = None,
+        oscillator_specs: Optional[Sequence[Any]] = None,
     ):
         law_implied_enabled = bool(law_implied_audits)
         implied_err_enabled = bool(implied_error_estimates)
@@ -2580,6 +2583,7 @@ class ResidualEngine:
         self.boundary_specs = list(boundary_specs or [])
         self.initial_condition_specs = list(initial_condition_specs or [])
         self.frame_acceleration = frame_acceleration
+        self.oscillator_specs = list(oscillator_specs or [])
         self.laws_spec = resolve_law_specs(specs_to_engine_dicts(laws))
         self.groups_spec = specs_to_engine_dicts(groups)
         self.constitutive_audit = specs_to_engine_dicts(constitutive_audit)
@@ -3544,6 +3548,16 @@ class ResidualEngine:
                 constants=self.constants,
             )
 
+        oscillator_rows: List[Dict[str, Any]] = []
+        if self.oscillator_specs:
+            from moju.monitor.oscillator import attach_oscillator_residuals
+
+            oscillator_rows = attach_oscillator_residuals(
+                residuals,
+                state_pred_built,
+                oscillator_specs=self.oscillator_specs,
+            )
+
         if ref_for_audits is not None:
             state_ref_built = _maybe_nd_convert(
                 self._state_builder(_state_ref_raw_after_derived(ref_for_audits))
@@ -4152,6 +4166,9 @@ class ResidualEngine:
 
         if conservation_budgets:
             entry["conservation_budgets"] = list(conservation_budgets)
+
+        if oscillator_rows:
+            entry["oscillator_reports"] = list(oscillator_rows)
 
         if violation_locations:
             entry["violation_locations"] = list(violation_locations)
