@@ -39,12 +39,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   miss on \(p<1\) column; NPARC independent check passed):
   [`docs/design/2.10.0-item6-results.md`](docs/design/2.10.0-item6-results.md).
 
+### Fixed
+
+- Declared \(\nu_\star\) resolution under batched `evaluate` no longer calls host
+  `float()` on tracers (keeps default NI / batched parity with Item 2 merged).
+
 ### Notes
 
 - Provenance retrospective for 2.8.0 / 2.9.0 gated decisions:
   [`docs/validation/provenance-2.8-2.9.md`](docs/validation/provenance-2.8-2.9.md).
 - Defaults unchanged when new opt-in specs / constants are unused.
 - No separate 2.9.1 release; Items 1–3 ship in 2.10.0.
+- Phase-3 regression:
+  [`docs/design/2.10.0-phase3-regression.md`](docs/design/2.10.0-phase3-regression.md).
 
 ## [2.9.0] - 2026-12-10
 
