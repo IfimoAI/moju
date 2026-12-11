@@ -141,8 +141,21 @@ def _apply_viscosity_conditioning_t(
     fit_threshold: float,
     min_frac: float,
     min_count: int,
+    min_term_ratio: Optional[float] = None,
+    min_term_ratio_eps: float = 1e-3,
+    nu_star: float = 1.0,
+    error_aware: bool = False,
+    basis_half_width: Any = None,
+    balance_half_widths: Optional[List[Any]] = None,
 ) -> Tuple[torch.Tensor, torch.Tensor, Dict[str, Any]]:
-    from moju.monitor.law_implied_diagnostics import _NOT_IDENTIFIABLE_REASON
+    from moju.monitor.law_implied_diagnostics import (
+        DEFAULT_IMPLIED_MIN_TERM_RATIO_EPS,
+        _NOT_IDENTIFIABLE_REASON,
+        _NOT_IDENTIFIABLE_REASON_MIN_TERM,
+    )
+
+    if min_term_ratio_eps is None:
+        min_term_ratio_eps = DEFAULT_IMPLIED_MIN_TERM_RATIO_EPS
 
     b = _as_t(beta)
     ba = _as_t(basis)
@@ -160,13 +173,52 @@ def _apply_viscosity_conditioning_t(
             continue
         tmax = torch.maximum(tmax, _vec_norm_last_t(term))
     term_fraction = torch.where(tmax > 0, pt / tmax, torch.zeros_like(pt))
-    mask = (
+    legacy_mask = (
         torch.isfinite(fit_quality)
         & torch.isfinite(term_fraction)
         & torch.isfinite(b)
         & (fit_quality >= float(fit_threshold))
         & (term_fraction >= float(term_threshold))
     )
+    basis_ratio = None
+    if min_term_ratio is not None:
+        other_max = None
+        for term in balance_terms:
+            if term is None:
+                continue
+            tn = _vec_norm_last_t(term)
+            other_max = tn if other_max is None else torch.maximum(other_max, tn)
+        if other_max is None:
+            other_max = torch.zeros(b.shape, dtype=ba.dtype, device=ba.device)
+        basis_mag = _vec_norm_last_t(ba)
+        if error_aware:
+            eps = torch.finfo(ba.dtype).eps
+            if basis_half_width is not None:
+                yb = _as_t(basis_half_width)
+                yb_n = _vec_norm_last_t(yb) if yb.ndim == ba.ndim else yb
+                basis_mag = torch.maximum(basis_mag, yb_n)
+            else:
+                basis_mag = torch.maximum(basis_mag, eps * (1.0 + basis_mag))
+            if balance_half_widths is not None:
+                y_max = None
+                for yw in balance_half_widths:
+                    if yw is None:
+                        continue
+                    yn = _vec_norm_last_t(yw)
+                    y_max = yn if y_max is None else torch.maximum(y_max, yn)
+                if y_max is not None:
+                    other_max = torch.maximum(other_max, y_max)
+            else:
+                other_max = torch.maximum(other_max, eps * (1.0 + other_max))
+        eps_T = float(min_term_ratio_eps) * torch.sqrt(torch.mean(other_max.double() ** 2)).to(
+            dtype=ba.dtype
+        )
+        denom = torch.maximum(other_max, eps_T)
+        basis_ratio = (basis_mag * float(nu_star)) / denom
+        guard_ok = torch.isfinite(basis_ratio) & (basis_ratio >= float(min_term_ratio))
+        mask = legacy_mask & guard_ok
+    else:
+        mask = legacy_mask
     n_tot = int(mask.numel())
     n_ok = int(torch.sum(mask).item())
     excluded_fraction = 1.0 - (float(n_ok) / float(max(n_tot, 1)))
@@ -194,6 +246,14 @@ def _apply_viscosity_conditioning_t(
     }
     if not identifiable:
         meta["reason"] = _NOT_IDENTIFIABLE_REASON
+    if min_term_ratio is not None:
+        meta["implied_min_term_ratio"] = float(min_term_ratio)
+        meta["implied_min_term_ratio_eps"] = float(min_term_ratio_eps)
+        meta["declared_nu_star"] = float(nu_star)
+        meta["basis_term_ratio"] = basis_ratio
+        meta["min_term_ratio_guard"] = True
+        meta["min_term_ratio_error_aware"] = bool(error_aware)
+        meta["min_term_ratio_reason"] = _NOT_IDENTIFIABLE_REASON_MIN_TERM
     return beta_masked, beta_global, meta
 
 
@@ -325,6 +385,16 @@ def implied_mu_momentum_navier_stokes_torch(law_sm: Dict[str, str]) -> Callable[
         balance = [_as_t(u_t), adv, _as_t(p_grad)]
         if f is not None:
             balance.append(f)
+        from moju.monitor.law_implied_diagnostics import (
+            _min_term_ratio_eps,
+            _optional_min_term_ratio,
+            _resolve_declared_nu_star,
+        )
+
+        mtr = _optional_min_term_ratio(constants)
+        nu_star = _resolve_declared_nu_star(
+            state, constants, law_sm, rho=rho, U=U, L=L
+        )
         beta_m, beta_g, meta = _apply_viscosity_conditioning_t(
             beta,
             rhs,
@@ -334,6 +404,11 @@ def implied_mu_momentum_navier_stokes_torch(law_sm: Dict[str, str]) -> Callable[
             fit_threshold=fit_thr,
             min_frac=min_frac,
             min_count=min_count,
+            min_term_ratio=mtr,
+            min_term_ratio_eps=_min_term_ratio_eps(constants),
+            nu_star=nu_star,
+            error_aware=bool(constants.get("implied_error_estimates", False))
+            and mtr is not None,
         )
         scale = _as_t(rho) * _as_t(U) * _as_t(L)
         mu_pw = beta_m * scale
@@ -376,6 +451,16 @@ def implied_mu_stokes_flow_torch(law_sm: Dict[str, str]) -> Callable[..., Any]:
         u_lap_a = _as_t(u_lap)
         beta = _project_scalar_coefficient_t(rhs, u_lap_a)
         thr, fit_thr, min_frac, min_count = _gate_params_t(constants)
+        from moju.monitor.law_implied_diagnostics import (
+            _min_term_ratio_eps,
+            _optional_min_term_ratio,
+            _resolve_declared_nu_star,
+        )
+
+        mtr = _optional_min_term_ratio(constants)
+        nu_star = _resolve_declared_nu_star(
+            state, constants, law_sm, rho=rho, U=U, L=L
+        )
         beta_m, beta_g, meta = _apply_viscosity_conditioning_t(
             beta,
             rhs,
@@ -385,6 +470,11 @@ def implied_mu_stokes_flow_torch(law_sm: Dict[str, str]) -> Callable[..., Any]:
             fit_threshold=fit_thr,
             min_frac=min_frac,
             min_count=min_count,
+            min_term_ratio=mtr,
+            min_term_ratio_eps=_min_term_ratio_eps(constants),
+            nu_star=nu_star,
+            error_aware=bool(constants.get("implied_error_estimates", False))
+            and mtr is not None,
         )
         scale = _as_t(rho) * _as_t(U) * _as_t(L)
         mu_pw = beta_m * scale
@@ -427,6 +517,14 @@ def implied_nu_burgers_equation_torch(law_sm: Dict[str, str]) -> Callable[..., A
         u_lap_a = _as_t(u_lap)
         beta = _project_scalar_coefficient_t(rhs, u_lap_a)
         thr, fit_thr, min_frac, min_count = _gate_params_t(constants)
+        from moju.monitor.law_implied_diagnostics import (
+            _min_term_ratio_eps,
+            _optional_min_term_ratio,
+            _resolve_declared_nu_star,
+        )
+
+        mtr = _optional_min_term_ratio(constants)
+        nu_star = _resolve_declared_nu_star(state, constants, law_sm)
         beta_m, beta_g, meta = _apply_viscosity_conditioning_t(
             beta,
             rhs,
@@ -436,6 +534,11 @@ def implied_nu_burgers_equation_torch(law_sm: Dict[str, str]) -> Callable[..., A
             fit_threshold=fit_thr,
             min_frac=min_frac,
             min_count=min_count,
+            min_term_ratio=mtr,
+            min_term_ratio_eps=_min_term_ratio_eps(constants),
+            nu_star=nu_star,
+            error_aware=bool(constants.get("implied_error_estimates", False))
+            and mtr is not None,
         )
         if not meta["identifiable"]:
             beta_m = torch.full_like(beta_m, float("nan"))

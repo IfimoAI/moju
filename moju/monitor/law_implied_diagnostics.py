@@ -82,6 +82,13 @@ def _state_or_const(state: Dict[str, Any], constants: Dict[str, Any], key: str) 
 DEFAULT_IMPLIED_TERM_FRACTION: float = 0.1
 DEFAULT_MIN_IDENTIFIABLE_FRACTION: float = 0.05
 DEFAULT_MIN_IDENTIFIABLE_COUNT: int = 8
+# Opt-in weakly-viscous guard (2.9.1): None / omit = off (legacy bit-identical).
+DEFAULT_IMPLIED_MIN_TERM_RATIO_EPS: float = 1e-3
+_NOT_IDENTIFIABLE_REASON_MIN_TERM = (
+    "Constitutive viscosity check could not be evaluated: the constitutive basis "
+    "is too weak relative to the dominant balance (implied_min_term_ratio). "
+    "This does not mean the check passed."
+)
 
 
 @dataclass
@@ -152,6 +159,67 @@ def _gate_params(constants: Dict[str, Any]) -> Tuple[float, float, float, int]:
     return thr, fit_thr, min_frac, min_count
 
 
+def _optional_min_term_ratio(constants: Dict[str, Any]) -> Optional[float]:
+    """``None`` when the weakly-viscous guard is off (default)."""
+    raw = constants.get("implied_min_term_ratio", None)
+    if raw is None:
+        return None
+    return float(raw)
+
+
+def _min_term_ratio_eps(constants: Dict[str, Any]) -> float:
+    return float(
+        constants.get("implied_min_term_ratio_eps", DEFAULT_IMPLIED_MIN_TERM_RATIO_EPS)
+    )
+
+
+def _resolve_declared_nu_star(
+    state: Dict[str, Any],
+    constants: Dict[str, Any],
+    law_sm: Dict[str, str],
+    *,
+    rho: Any = None,
+    U: Any = None,
+    L: Any = None,
+) -> float:
+    """
+    Declared viscosity coefficient matching the LSQ basis units.
+
+    Prefer kinematic ``nu``; else ``mu / (rho U L)``; else ``1/re``; else ``1.0``
+    (basis already nondimensional / scaled with the law).
+    """
+    nu = _val(state, constants, law_sm, "nu")
+    if nu is None:
+        nu = _state_or_const(state, constants, "nu")
+    if nu is not None:
+        return float(jnp.asarray(nu).reshape(()).astype(float))
+    mu = _val(state, constants, law_sm, "mu")
+    if mu is None:
+        mu = _state_or_const(state, constants, "mu")
+    if rho is None:
+        rho = _val(state, constants, law_sm, "rho")
+    if rho is None:
+        rho = _state_or_const(state, constants, "rho")
+    if U is None or L is None:
+        U2, L2 = _resolve_ref_UL(state, constants, law_sm)
+        if U is None:
+            U = U2
+        if L is None:
+            L = L2
+    if mu is not None and rho is not None and U is not None and L is not None:
+        den = float(jnp.asarray(rho) * jnp.asarray(U) * jnp.asarray(L))
+        if abs(den) > 0.0:
+            return float(jnp.asarray(mu)) / den
+    re = _val(state, constants, law_sm, "re")
+    if re is None:
+        re = _state_or_const(state, constants, "re")
+    if re is not None:
+        re_f = float(jnp.asarray(re).reshape(()).astype(float))
+        if abs(re_f) > 0.0:
+            return 1.0 / re_f
+    return 1.0
+
+
 def _resolve_ref_UL(
     state: Dict[str, Any],
     constants: Dict[str, Any],
@@ -211,6 +279,12 @@ def _apply_viscosity_conditioning(
     fit_threshold: float,
     min_frac: float,
     min_count: int,
+    min_term_ratio: Optional[float] = None,
+    min_term_ratio_eps: float = DEFAULT_IMPLIED_MIN_TERM_RATIO_EPS,
+    nu_star: float = 1.0,
+    error_aware: bool = False,
+    basis_half_width: Any = None,
+    balance_half_widths: Optional[Sequence[Any]] = None,
 ) -> Tuple[jnp.ndarray, jnp.ndarray, Dict[str, Any]]:
     """
     Gate a pointwise viscosity coefficient for implied-property scoring.
@@ -220,6 +294,14 @@ def _apply_viscosity_conditioning(
 
     1. **Term fraction** — ``|β ∇²u| / max_i |term_i|`` ≥ ``term_threshold``.
     2. **Fit quality** — ``|β ∇²u| / (|β ∇²u| + |rhs − β ∇²u|)`` ≥ ``fit_threshold``.
+
+    Opt-in weakly-viscous guard (``min_term_ratio`` set, e.g. 0.05):
+
+        r(x) = |B| ν_★ / max(max_{i≠ν}|T_i|, ε_T),  ε_T = τ_ε RMS(max|T_i|)
+
+    Points with ``r < min_term_ratio`` are not identifiable. When ``error_aware``
+    (``implied_error_estimates`` on with the guard), magnitudes are floored by
+    derivative half-widths ``Y`` when provided, else by a dtype roundoff floor.
 
     Returns ``(beta_masked, beta_global, meta)``.
     """
@@ -263,10 +345,54 @@ def _apply_viscosity_conditioning(
     passes_thresholds = (fit_quality >= float(fit_threshold)) & (
         term_fraction >= float(term_threshold)
     )
-    # Scoring gate (same points used for β wipe / n_identifiable).
-    mask = inputs_finite & conditioning_defined & passes_thresholds
-    # Coverage NI exclusions (same function; not a parallel reimplementation).
-    not_identifiable_mask = inputs_finite & ~(conditioning_defined & passes_thresholds)
+
+    # Opt-in basis-strength guard. When off, skip all new tensors so the legacy
+    # path stays bit-identical.
+    basis_ratio = None
+    if min_term_ratio is not None:
+        other_max = None
+        for term in balance_terms:
+            if term is None:
+                continue
+            tn = _vec_norm_last(term)
+            other_max = tn if other_max is None else jnp.maximum(other_max, tn)
+        if other_max is None:
+            other_max = jnp.zeros(b.shape[:point_ndim], dtype=ba.dtype)
+        basis_mag = _vec_norm_last(ba)
+        if error_aware:
+            eps = jnp.finfo(ba.dtype).eps
+            if basis_half_width is not None:
+                yb = jnp.asarray(basis_half_width)
+                yb_n = _vec_norm_last(yb) if yb.ndim == ba.ndim else yb
+                basis_mag = jnp.maximum(basis_mag, yb_n)
+            else:
+                basis_mag = jnp.maximum(basis_mag, eps * (1.0 + basis_mag))
+            if balance_half_widths is not None:
+                y_max = None
+                for yw in balance_half_widths:
+                    if yw is None:
+                        continue
+                    yn = _vec_norm_last(yw)
+                    y_max = yn if y_max is None else jnp.maximum(y_max, yn)
+                if y_max is not None:
+                    other_max = jnp.maximum(other_max, y_max)
+            else:
+                other_max = jnp.maximum(other_max, eps * (1.0 + other_max))
+        eps_T = jnp.asarray(float(min_term_ratio_eps), dtype=ba.dtype) * jnp.sqrt(
+            jnp.mean(other_max.astype(ba.dtype) ** 2)
+        )
+        denom = jnp.maximum(other_max, eps_T)
+        basis_ratio = (basis_mag * jnp.asarray(nu_star, dtype=ba.dtype)) / denom
+        guard_ok = jnp.isfinite(basis_ratio) & (basis_ratio >= float(min_term_ratio))
+        mask = inputs_finite & conditioning_defined & passes_thresholds & guard_ok
+        not_identifiable_mask = inputs_finite & ~(
+            conditioning_defined & passes_thresholds & guard_ok
+        )
+    else:
+        # Scoring gate (same points used for β wipe / n_identifiable).
+        mask = inputs_finite & conditioning_defined & passes_thresholds
+        # Coverage NI exclusions (same function; not a parallel reimplementation).
+        not_identifiable_mask = inputs_finite & ~(conditioning_defined & passes_thresholds)
     # Keep counts / flags as JAX arrays so this path is jit/vmap-safe. Host code
     # converts with bool()/int() when building reports outside a transform.
     n_tot = int(mask.size)  # static shape → concrete Python int
@@ -300,6 +426,14 @@ def _apply_viscosity_conditioning(
         "nu_star_global": beta_global,
         "reason": _NOT_IDENTIFIABLE_REASON,  # only meaningful when not identifiable
     }
+    if min_term_ratio is not None:
+        meta["implied_min_term_ratio"] = float(min_term_ratio)
+        meta["implied_min_term_ratio_eps"] = float(min_term_ratio_eps)
+        meta["declared_nu_star"] = float(nu_star)
+        meta["basis_term_ratio"] = basis_ratio
+        meta["min_term_ratio_guard"] = True
+        meta["min_term_ratio_error_aware"] = bool(error_aware)
+        meta["min_term_ratio_reason"] = _NOT_IDENTIFIABLE_REASON_MIN_TERM
     return beta_masked, beta_global, meta
 
 
@@ -480,6 +614,10 @@ def implied_mu_momentum_navier_stokes(law_sm: Dict[str, str]) -> Callable[..., A
         balance = [jnp.asarray(u_t), adv, jnp.asarray(p_grad)]
         if f is not None:
             balance.append(f)
+        mtr = _optional_min_term_ratio(constants)
+        nu_star = _resolve_declared_nu_star(
+            state, constants, law_sm, rho=rho, U=U, L=L
+        )
         beta_m, beta_g, meta = _apply_viscosity_conditioning(
             beta,
             rhs,
@@ -489,6 +627,11 @@ def implied_mu_momentum_navier_stokes(law_sm: Dict[str, str]) -> Callable[..., A
             fit_threshold=fit_thr,
             min_frac=min_frac,
             min_count=min_count,
+            min_term_ratio=mtr,
+            min_term_ratio_eps=_min_term_ratio_eps(constants),
+            nu_star=nu_star,
+            error_aware=bool(constants.get("implied_error_estimates", False))
+            and mtr is not None,
         )
         scale = jnp.asarray(rho) * jnp.asarray(U) * jnp.asarray(L)
         mu_pw = beta_m * scale
@@ -535,6 +678,10 @@ def implied_mu_stokes_flow(law_sm: Dict[str, str]) -> Callable[..., Any]:
         u_lap_a = jnp.asarray(u_lap)
         beta = _project_scalar_coefficient(rhs, u_lap_a)
         thr, fit_thr, min_frac, min_count = _gate_params(constants)
+        mtr = _optional_min_term_ratio(constants)
+        nu_star = _resolve_declared_nu_star(
+            state, constants, law_sm, rho=rho, U=U, L=L
+        )
         beta_m, beta_g, meta = _apply_viscosity_conditioning(
             beta,
             rhs,
@@ -544,6 +691,11 @@ def implied_mu_stokes_flow(law_sm: Dict[str, str]) -> Callable[..., Any]:
             fit_threshold=fit_thr,
             min_frac=min_frac,
             min_count=min_count,
+            min_term_ratio=mtr,
+            min_term_ratio_eps=_min_term_ratio_eps(constants),
+            nu_star=nu_star,
+            error_aware=bool(constants.get("implied_error_estimates", False))
+            and mtr is not None,
         )
         scale = jnp.asarray(rho) * jnp.asarray(U) * jnp.asarray(L)
         mu_pw = beta_m * scale
@@ -590,6 +742,8 @@ def implied_nu_burgers_equation(law_sm: Dict[str, str]) -> Callable[..., Any]:
         u_lap_a = jnp.asarray(u_lap)
         beta = _project_scalar_coefficient(rhs, u_lap_a)
         thr, fit_thr, min_frac, min_count = _gate_params(constants)
+        mtr = _optional_min_term_ratio(constants)
+        nu_star = _resolve_declared_nu_star(state, constants, law_sm)
         beta_m, beta_g, meta = _apply_viscosity_conditioning(
             beta,
             rhs,
@@ -599,6 +753,11 @@ def implied_nu_burgers_equation(law_sm: Dict[str, str]) -> Callable[..., Any]:
             fit_threshold=fit_thr,
             min_frac=min_frac,
             min_count=min_count,
+            min_term_ratio=mtr,
+            min_term_ratio_eps=_min_term_ratio_eps(constants),
+            nu_star=nu_star,
+            error_aware=bool(constants.get("implied_error_estimates", False))
+            and mtr is not None,
         )
         beta_m = jnp.where(meta["identifiable"], beta_m, jnp.full_like(beta_m, jnp.nan))
         U, L = _resolve_ref_UL(state, constants, law_sm)
