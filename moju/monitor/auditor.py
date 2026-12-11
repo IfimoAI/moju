@@ -2588,6 +2588,9 @@ class ResidualEngine:
 
         self.constants = dict(constants or {})
         self.implied_error_estimates = bool(implied_err_enabled)
+        # Makers read this flag for the error-aware weakly-viscous guard (2.9.1).
+        if self.implied_error_estimates:
+            self.constants["implied_error_estimates"] = True
         self.conservation_specs = list(conservation_specs or [])
         self.boundary_specs = list(boundary_specs or [])
         self.initial_condition_specs = list(initial_condition_specs or [])
