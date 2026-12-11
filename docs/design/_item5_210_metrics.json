@@ -1,13 +1,21 @@
 {
-  "code_sha": "15c6d7eff23d7ded3cbdda1886d3975aa882b73b",
+  "code_sha": "64b421ab6c660d0d68261d759f29c62b2e4b64a8",
+  "amendment": "5-R",
+  "started_utc": "2026-12-11T16:22:53.948581+00:00",
+  "finished_utc": "2026-12-11T16:22:55.104005+00:00",
+  "elapsed_s": 1.1718151569366455,
+  "seeds": {
+    "primary": "11001\u201311060",
+    "confirmation": "11061\u201311120"
+  },
   "primary": {
     "criteria": {
       "C1": {
-        "pass": true,
-        "measured": 1.0,
+        "pass": false,
+        "measured": 0.75,
         "parts": {
           "STAT": 1.0,
-          "STAT0": 1.0,
+          "STAT0": 0.0,
           "DRIFT": 1.0,
           "SW": 1.0
         }
@@ -15,12 +23,12 @@
       "C2": {
         "pass": true,
         "STAT": {
-          "coverage": 0.8888888888888888,
+          "coverage": 1.0,
           "floor": 0.7,
           "ceil": 1.1
         },
         "STAT0": {
-          "coverage": 1.0,
+          "coverage": 0.7777777777777778,
           "floor": 0.7,
           "ceil": 1.1
         }
@@ -31,42 +39,45 @@
       },
       "C4": {
         "pass": true,
-        "TRAN_settled": 1.0,
-        "TRAN_SHORT_na": 1.0
+        "TRAN_Settled": 1.0,
+        "TRAN_SHORT_NA": 1.0
       }
     },
-    "go_no_go": "SHIP",
-    "per_counts": {
-      "STAT": 9,
-      "STAT0": 9,
-      "TRAN": 9,
-      "TRAN_SHORT": 9,
-      "DRIFT": 8,
-      "SW": 8,
-      "NOISE": 8
+    "go_no_go": "DROP",
+    "N_histogram": {
+      "2048": 15,
+      "65536": 15,
+      "32768": 15,
+      "8192": 15
+    },
+    "stat0_subtypes": {
+      "filtered": "Switching",
+      "white": "Unsettled",
+      "sin_noise": "Switching",
+      "nonint_sin": "Switching"
     }
   },
   "confirmation": {
     "criteria": {
       "C1": {
-        "pass": true,
-        "measured": 1.0,
+        "pass": false,
+        "measured": 0.75,
         "parts": {
           "STAT": 1.0,
-          "STAT0": 1.0,
+          "STAT0": 0.0,
           "DRIFT": 1.0,
           "SW": 1.0
         }
       },
       "C2": {
-        "pass": true,
+        "pass": false,
         "STAT": {
-          "coverage": 0.8888888888888888,
+          "coverage": 0.7777777777777778,
           "floor": 0.7,
           "ceil": 1.1
         },
         "STAT0": {
-          "coverage": 1.0,
+          "coverage": 0.6666666666666666,
           "floor": 0.7,
           "ceil": 1.1
         }
@@ -77,21 +88,23 @@
       },
       "C4": {
         "pass": true,
-        "TRAN_settled": 1.0,
-        "TRAN_SHORT_na": 1.0
+        "TRAN_Settled": 1.0,
+        "TRAN_SHORT_NA": 1.0
       }
     },
-    "go_no_go": "SHIP",
-    "per_counts": {
-      "STAT": 9,
-      "STAT0": 9,
-      "TRAN": 9,
-      "TRAN_SHORT": 9,
-      "DRIFT": 8,
-      "SW": 8,
-      "NOISE": 8
+    "go_no_go": "DROP",
+    "N_histogram": {
+      "2048": 15,
+      "65536": 15,
+      "32768": 15,
+      "8192": 15
+    },
+    "stat0_subtypes": {
+      "filtered": "Switching",
+      "white": "Unsettled",
+      "sin_noise": "Switching",
+      "nonint_sin": "Switching"
     }
   },
-  "go_no_go": "SHIP",
-  "elapsed_s": 1.0125410556793213
+  "go_no_go": "DROP"
 }
