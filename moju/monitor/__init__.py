@@ -123,6 +123,8 @@ from moju.monitor.tiers import (
     tier_rank,
 )
 from moju.monitor.report_html import write_audit_html, write_model_card_snippet
+from moju.monitor.report_card import write_report_card
+from moju.monitor.profiles import PROFILE_CHECK_SETS, PROFILE_STAMP, resolve_profile
 from moju.monitor.types import (
     REPORT_SCHEMA_VERSION,
     AuditReport,
@@ -140,6 +142,13 @@ from moju.monitor.frame_acceleration import FrameAccelerationSpec
 from moju.monitor.oscillator import OscillatorSpec, stokes_wang_coefficients
 from moju.monitor.reference_registry import ReferenceRelationRegistry, check_reference
 from moju.monitor.force_field import BodySurface, ForceFieldSpec, evaluate_force_field
+from moju.monitor.interface_energy import (
+    InterfaceEnergySpec,
+    TAU_E,
+    SCALE_REGISTERED,
+    SCALE_STRUCTURAL,
+    evaluate_interface_energy,
+)
 
 __all__ = [
     "audit_meta",
@@ -217,6 +226,10 @@ __all__ = [
     "REPORT_SCHEMA_VERSION",
     "write_audit_html",
     "write_model_card_snippet",
+    "write_report_card",
+    "PROFILE_CHECK_SETS",
+    "PROFILE_STAMP",
+    "resolve_profile",
     "AuditReport",
     "BoundCheck",
     "BoundarySpec",
@@ -227,6 +240,11 @@ __all__ = [
     "BodySurface",
     "ForceFieldSpec",
     "evaluate_force_field",
+    "InterfaceEnergySpec",
+    "TAU_E",
+    "SCALE_REGISTERED",
+    "SCALE_STRUCTURAL",
+    "evaluate_interface_energy",
     "ReferenceRelationRegistry",
     "check_reference",
     "ConstitutiveCustomSpec",

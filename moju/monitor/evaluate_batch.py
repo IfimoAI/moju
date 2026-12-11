@@ -28,6 +28,223 @@ def get_batch_trace_count() -> int:
     return int(_BATCH_TRACE_COUNT)
 
 
+def engine_side_spec_summary(engine: Any) -> Dict[str, bool]:
+    """Which opt-in side-spec families are present on ``engine`` (2.9.1 Item 1)."""
+    return {
+        "boundary_specs": bool(getattr(engine, "boundary_specs", None)),
+        "initial_condition_specs": bool(getattr(engine, "initial_condition_specs", None)),
+        "conservation_specs": bool(getattr(engine, "conservation_specs", None)),
+        "frame_acceleration": getattr(engine, "frame_acceleration", None) is not None,
+        "force_field_specs": bool(getattr(engine, "force_field_specs", None)),
+        "oscillator_specs": bool(getattr(engine, "oscillator_specs", None)),
+    }
+
+
+def engine_has_side_specs(engine: Any) -> bool:
+    return any(engine_side_spec_summary(engine).values())
+
+
+def attach_side_specs_host(
+    engine: Any,
+    state: Mapping[str, Any],
+    residuals: Dict[str, Any],
+    entry: Dict[str, Any],
+) -> Dict[str, Any]:
+    """
+    Apply the same side-spec attachments as ``ResidualEngine._compute_entry``.
+
+    Mutates ``residuals`` / ``entry`` in place. Raises ``ValueError`` if a present
+    spec cannot be attached (never silently omit).
+    """
+    present = engine_side_spec_summary(engine)
+    if not any(present.values()):
+        return residuals
+
+    from moju.monitor.auditor import (
+        _r_eff_scalar,
+        _r_max_scalar,
+        _state_derived_scale_per_key,
+        _key_uses_worst_point_admissibility,
+    )
+
+    merged = {**dict(getattr(engine, "constants", {}) or {}), **dict(state)}
+    try:
+        # Frame law correction (must match loop path before scoring those keys).
+        fa = getattr(engine, "frame_acceleration", None)
+        if fa is not None:
+            from moju.monitor.frame_acceleration import (
+                _eval_field,
+                frame_law_correction,
+                inject_frame_into_residuals,
+            )
+            import numpy as _np
+
+            corr = frame_law_correction(fa, state)
+            if corr is not None and bool(getattr(fa, "apply_to_laws", False)):
+                laws = residuals.setdefault("laws", {})
+                if not isinstance(laws, dict):
+                    raise ValueError(
+                        "FrameAccelerationSpec(apply_to_laws=True) could not attach to "
+                        "laws residuals on the batched path."
+                    )
+                inject_frame_into_residuals(laws, corr)
+            u_t = state.get("u_t")
+            if u_t is not None:
+                ut = _np.asarray(u_t, dtype=float)
+                a = _np.asarray(_eval_field(fa.a_frame, state), dtype=float)
+                if bool(getattr(fa, "apply_to_laws", False)):
+                    try:
+                        frame_res = ut + a
+                    except ValueError:
+                        frame_res = ut + _np.reshape(a, ut.shape)
+                else:
+                    frame_res = ut
+                residuals.setdefault("laws", {})["frame_momentum"] = jnp.asarray(frame_res)
+            elif bool(getattr(fa, "apply_to_laws", False)) and corr is None and "u_t" not in state:
+                raise ValueError(
+                    "FrameAccelerationSpec(apply_to_laws=True) needs u_t (or a law "
+                    "correction) on the batched path; none found."
+                )
+
+        if present["conservation_specs"]:
+            from moju.monitor.conservation import attach_conservation_residuals
+            from moju.monitor.frame_acceleration import apply_frame_source_to_state
+
+            cons_state = apply_frame_source_to_state(state, fa)
+            budgets = attach_conservation_residuals(
+                residuals,
+                cons_state,
+                conservation_specs=engine.conservation_specs,
+                constants=engine.constants,
+            )
+            if budgets:
+                entry["conservation_budgets"] = list(budgets)
+
+        if present["boundary_specs"] or present["initial_condition_specs"]:
+            from moju.monitor.boundary_ic import attach_boundary_ic_residuals
+
+            locs = attach_boundary_ic_residuals(
+                residuals,
+                merged,
+                boundary_specs=engine.boundary_specs,
+                initial_condition_specs=engine.initial_condition_specs,
+                constants=engine.constants,
+            )
+            if locs:
+                entry["violation_locations"] = list(locs)
+
+        if present["oscillator_specs"]:
+            from moju.monitor.oscillator import attach_oscillator_residuals
+
+            rows = attach_oscillator_residuals(
+                residuals,
+                state,
+                oscillator_specs=engine.oscillator_specs,
+            )
+            if rows:
+                entry["oscillator_reports"] = list(rows)
+
+        if present["force_field_specs"]:
+            from moju.monitor.force_field import attach_force_field_residuals
+
+            rows = attach_force_field_residuals(
+                residuals,
+                state,
+                force_field_specs=engine.force_field_specs,
+                constants=engine.constants,
+            )
+            if rows:
+                entry["force_field_reports"] = list(rows)
+
+        # Refresh rms / r_max / scale for any newly attached flat keys (and updated laws).
+        flat = _flat(residuals)
+        rms = dict(entry.get("rms") or {})
+        r_max = dict(entry.get("r_max") or {})
+        scale = dict(entry.get("scale") or {})
+        scale_source = dict(entry.get("scale_source") or {})
+        scoring = getattr(engine, "_scoring_by_key", {}) or {}
+        new_scales, new_sources = _state_derived_scale_per_key(
+            flat.keys(),
+            merged,
+            list(getattr(engine, "laws_spec", []) or []),
+            list(getattr(engine, "constitutive_audit", []) or []),
+            None,
+            to_python=True,
+            law_scale_mode=getattr(engine, "law_scale_mode", "auto"),
+            nondim_scales=getattr(engine, "nondim_scales", None),
+            constants=dict(getattr(engine, "constants", {}) or {}),
+            scoring=scoring,
+        )
+        for key, arr in flat.items():
+            rms[key] = float(_r_eff_scalar(arr))
+            if _key_uses_worst_point_admissibility(key, scoring):
+                r_max[key] = float(_r_max_scalar(arr))
+            if key in new_scales:
+                scale[key] = float(new_scales[key])
+                scale_source[key] = str(new_sources.get(key, "fixed"))
+        entry["rms"] = rms
+        entry["r_max"] = r_max
+        entry["scale"] = scale
+        entry["scale_source"] = scale_source
+    except ValueError:
+        raise
+    except Exception as exc:
+        names = [k for k, v in present.items() if v]
+        raise ValueError(
+            "Batched evaluate could not apply side specs "
+            f"{names}: {exc}. Pass evaluate_debug_loop=True to use the loop path, "
+            "or remove the unsupported spec."
+        ) from exc
+
+    # Hard check: every requested family left a footprint (residual category and/or entry meta).
+    _assert_side_specs_not_silent(engine, residuals, entry, present)
+    return residuals
+
+
+def _assert_side_specs_not_silent(
+    engine: Any,
+    residuals: Mapping[str, Any],
+    entry: Mapping[str, Any],
+    present: Mapping[str, bool],
+) -> None:
+    """Raise if a registered side-spec family left no residual/meta evidence."""
+    if present.get("boundary_specs") and "boundary_conditions" not in residuals:
+        raise ValueError(
+            "BoundarySpec was configured but batched evaluate produced no "
+            "boundary_conditions residuals (silent omit). This is a bug."
+        )
+    if present.get("initial_condition_specs") and "initial_conditions" not in residuals:
+        raise ValueError(
+            "InitialConditionSpec was configured but batched evaluate produced no "
+            "initial_conditions residuals (silent omit). This is a bug."
+        )
+    if present.get("conservation_specs") and "conservation" not in residuals:
+        raise ValueError(
+            "ConservationSpec was configured but batched evaluate produced no "
+            "conservation residuals (silent omit). This is a bug."
+        )
+    if present.get("force_field_specs") and not entry.get("force_field_reports"):
+        raise ValueError(
+            "ForceFieldSpec was configured but batched evaluate produced no "
+            "force_field_reports (silent omit). This is a bug."
+        )
+    if present.get("oscillator_specs") and not entry.get("oscillator_reports"):
+        raise ValueError(
+            "OscillatorSpec was configured but batched evaluate produced no "
+            "oscillator_reports (silent omit). This is a bug."
+        )
+    if present.get("frame_acceleration"):
+        fa = engine.frame_acceleration
+        if bool(getattr(fa, "apply_to_laws", False)):
+            laws = residuals.get("laws") or {}
+            if "frame_momentum" not in laws:
+                raise ValueError(
+                    "FrameAccelerationSpec(apply_to_laws=True) was configured but "
+                    "batched evaluate produced no laws/frame_momentum residual "
+                    "(silent omit). This is a bug."
+                )
+
+
 def evaluate_batched(
     engine: Any,
     candidates: Sequence[Mapping[str, Any]],
@@ -307,12 +524,17 @@ def evaluate_batched(
                 )
             entry["evaluation_coverage"] = cov_map
         entry["monitor_settings"] = ms
+        # 2.9.1 Item 1: side specs must run on the batched path (same attach helpers
+        # as ResidualEngine._compute_entry). Never silently omit.
+        if engine_has_side_specs(engine):
+            residuals = attach_side_specs_host(engine, _state, residuals, entry)
         report = audit(
             [entry],
             r_ref=r_ref,
             last_residual_dict=residuals,
             nonfinite_policy=nonfinite_policy,
             eval_mask_label=eval_mask_label,
+            profile=getattr(engine, "profile", None),
         )
         if return_residuals:
             report["residuals"] = residuals

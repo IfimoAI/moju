@@ -70,10 +70,10 @@ def _validate(payload):
 
 
 def test_4a_schema_21_validates_default_audit():
-    assert REPORT_SCHEMA_VERSION == "2.1"
+    assert REPORT_SCHEMA_VERSION == "2.2"
     report = _default_audit()
     payload = json.loads(json.dumps(report, default=str))
-    assert payload["schema_version"] == "2.1"
+    assert payload["schema_version"] == "2.2"
     _validate(payload)
 
 
@@ -109,7 +109,7 @@ def test_4c_cli_json_matches_schema(tmp_path: Path):
     assert code == 0
     payload = json.loads(buf.getvalue())
     _validate(payload)
-    assert payload["schema_version"] == "2.1"
+    assert payload["schema_version"] == "2.2"
 
 
 def test_4e_import_moju_does_not_import_mcp():
@@ -148,7 +148,7 @@ def test_4d_mcp_smoke_local(tmp_path: Path):
     assert server is not None
     out = audit_paths(str(cfg_path))
     _validate(out)
-    assert out["schema_version"] == "2.1"
+    assert out["schema_version"] == "2.2"
     import socket
 
     with _block_outbound_sockets():

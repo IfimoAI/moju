@@ -1136,6 +1136,7 @@ def audit(
     region_min_points: Optional[int] = None,
     nonfinite_policy: Optional[str] = None,
     eval_mask_label: Optional[str] = None,
+    profile: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Physics admissibility from logged **R_eff** (field ``rms``) and scales.
@@ -1168,12 +1169,15 @@ def audit(
     ``tier_definition`` (:data:`moju.monitor.tiers.TIER_DEFINITION`).
     """
     if not log:
-        return {
+        empty = {
             **_report_header(),
             "per_key": {},
             "overall_admissibility_score": 0.0,
             "overall_admissibility_level": "Non-Admissible",
         }
+        from moju.monitor.results_layers import attach_results_architecture
+
+        return attach_results_architecture(empty, profile=profile)
     if any(
         v is not None
         for v in (implied_metric, implied_percentile, implied_noise_normalization)
@@ -1322,6 +1326,8 @@ def audit(
         report["oscillator_reports"] = list(log[-1]["oscillator_reports"])
     if log and log[-1].get("force_field_reports"):
         report["force_field_reports"] = list(log[-1]["force_field_reports"])
+    if log and log[-1].get("interface_energy_reports"):
+        report["interface_energy_reports"] = list(log[-1]["interface_energy_reports"])
     if log and log[-1].get("violation_locations"):
         from moju.monitor.boundary_ic import enrich_violation_locations
 
@@ -1440,6 +1446,10 @@ def audit(
             for k, row in (report.get("per_key") or {}).items():
                 if isinstance(row, dict) and row.get("admissibility_level") == "Incomplete":
                     adm_map[k] = None
+
+    from moju.monitor.results_layers import attach_results_architecture
+
+    attach_results_architecture(report, profile=profile)
 
     if export_dir:
         import zipfile
@@ -2539,12 +2549,14 @@ class ResidualEngine:
         frame_acceleration: Optional[Any] = None,
         oscillator_specs: Optional[Sequence[Any]] = None,
         force_field_specs: Optional[Sequence[Any]] = None,
+        interface_energy_specs: Optional[Sequence[Any]] = None,
         implied_identifiability: str = "legacy",
         implied_patch: Optional[Mapping[str, Any]] = None,
         implied_noise_estimate: str = "spectral_tail",
         implied_conformal: bool = True,
         implied_eiv_gate: bool = True,
         implied_eiv_deattenuate: bool = True,
+        profile: Optional[str] = None,
     ):
         law_implied_enabled = bool(law_implied_audits)
         implied_err_enabled = bool(implied_error_estimates)
@@ -2588,12 +2600,17 @@ class ResidualEngine:
 
         self.constants = dict(constants or {})
         self.implied_error_estimates = bool(implied_err_enabled)
+        # Makers read this flag for the error-aware weakly-viscous guard (2.9.1).
+        if self.implied_error_estimates:
+            self.constants["implied_error_estimates"] = True
         self.conservation_specs = list(conservation_specs or [])
         self.boundary_specs = list(boundary_specs or [])
         self.initial_condition_specs = list(initial_condition_specs or [])
         self.frame_acceleration = frame_acceleration
         self.oscillator_specs = list(oscillator_specs or [])
         self.force_field_specs = list(force_field_specs or [])
+        self.profile = profile
+        self.interface_energy_specs = list(interface_energy_specs or [])
         self.implied_identifiability = str(implied_identifiability or "legacy").strip().lower()
         self.implied_patch = dict(implied_patch) if implied_patch else None
         self.implied_noise_estimate = str(implied_noise_estimate or "spectral_tail").strip().lower()
@@ -3620,6 +3637,16 @@ class ResidualEngine:
                 constants=self.constants,
             )
 
+        interface_energy_rows: List[Dict[str, Any]] = []
+        if self.interface_energy_specs:
+            from moju.monitor.interface_energy import attach_interface_energy
+
+            interface_energy_rows = attach_interface_energy(
+                residuals,
+                state_pred_built,
+                interface_energy_specs=self.interface_energy_specs,
+            )
+
         if ref_for_audits is not None:
             state_ref_built = _maybe_nd_convert(
                 self._state_builder(_state_ref_raw_after_derived(ref_for_audits))
@@ -4233,6 +4260,8 @@ class ResidualEngine:
             entry["oscillator_reports"] = list(oscillator_rows)
         if force_field_rows:
             entry["force_field_reports"] = list(force_field_rows)
+        if interface_energy_rows:
+            entry["interface_energy_reports"] = list(interface_energy_rows)
 
         if violation_locations:
             entry["violation_locations"] = list(violation_locations)
@@ -4300,6 +4329,11 @@ def evaluate(
     static across the batch) and when opt-in implied scoring is used without regions.
     Path B / ``fill_law_fd`` is loop-only. With ``regions`` and/or opt-in scoring,
     batching is required unless ``evaluate_debug_loop=True`` (no silent fallback).
+
+    Opt-in side specs (``BoundarySpec``, ``InitialConditionSpec``, ``ConservationSpec``,
+    ``FrameAccelerationSpec``, ``ForceFieldSpec``, ``OscillatorSpec``) are applied on the
+    batched path via the same host attach helpers as :meth:`ResidualEngine._compute_entry`
+    (2.9.1). They are never silently omitted; unsupported combinations raise ``ValueError``.
 
     ``state_refs``, when given, must have the same length as ``candidates``. Further keywords are
     forwarded to :meth:`ResidualEngine._compute_entry` (``law_scale_mode``, ``state_units``,
@@ -4414,6 +4448,7 @@ def evaluate(
             last_residual_dict=residuals if return_residuals else residuals,
             nonfinite_policy=nonfinite_policy,
             eval_mask_label=eval_mask_label,
+            profile=getattr(engine, "profile", None),
         )
         if return_residuals:
             report["residuals"] = residuals

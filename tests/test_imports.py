@@ -132,13 +132,26 @@ def test_monitor_module_has_all():
         "enrich_derived_state_from_constitutive_audits",
         "pretty_residual_key",
         "pretty_category_name",
-    } | NEW_1_2_0_MONITOR_EXPORTS | NEW_1_4_0_MONITOR_EXPORTS | NEW_2_0_MONITOR_EXPORTS | NEW_2_6_0_MONITOR_EXPORTS | NEW_2_8_0_MONITOR_EXPORTS | NEW_2_9_0_MONITOR_EXPORTS
+    } | NEW_1_2_0_MONITOR_EXPORTS | NEW_1_4_0_MONITOR_EXPORTS | NEW_2_0_MONITOR_EXPORTS | NEW_2_6_0_MONITOR_EXPORTS | NEW_2_8_0_MONITOR_EXPORTS | NEW_2_9_0_MONITOR_EXPORTS | NEW_2_10_0_MONITOR_EXPORTS
 
 
 NEW_2_9_0_MONITOR_EXPORTS = {
     "BodySurface",
     "ForceFieldSpec",
     "evaluate_force_field",
+}
+
+
+NEW_2_10_0_MONITOR_EXPORTS = {
+    "InterfaceEnergySpec",
+    "PROFILE_CHECK_SETS",
+    "PROFILE_STAMP",
+    "SCALE_REGISTERED",
+    "SCALE_STRUCTURAL",
+    "TAU_E",
+    "evaluate_interface_energy",
+    "resolve_profile",
+    "write_report_card",
 }
 
 

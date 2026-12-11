@@ -6,10 +6,10 @@ Fluid force model (per unit length):
   m_d = ρ π D² / 4
   C_v normalisation: ``rho_D_U`` (dimensionless).
 
-**Limitation (2.9.0):** use on **clean, steady, single-mode** signals. A realism
-attempt (harmonics ≤20%, startup transients) **DROP**ped: harmonic C_v coverage
-failed and median relative error with transients was ~28%. See
-``docs/design/2.9.0-item2-results.md``.
+``OscillatorSpec.method``:
+  - ``"ls"`` (default) — full-record least squares (2.9.0 behaviour; bit-identical).
+  - ``"projection"`` — Welch ``f̂0``, data-driven steady window, single-frequency
+    projection, Student-t block half-widths (2.9.1 Item 3).
 """
 
 from __future__ import annotations
@@ -24,6 +24,12 @@ TAU = 1e-12
 # Stokes–Wang small-KC validity (stated)
 SW_KC_MAX = 0.2
 SW_BETA_RANGE = (10.0, 1000.0)
+# Projection steady-window / uncertainty (registered 2.9.1)
+STEADY_PERIODS_PER_BLOCK = 5
+STEADY_AMP_TOL = 0.02
+STEADY_MIN_BLOCKS = 4
+FALLBACK_LAST_FRAC = 0.70
+DEFAULT_N_BLOCKS = 8
 
 
 @dataclass
@@ -38,6 +44,9 @@ class OscillatorSpec:
     U: Optional[float] = None
     dt: Optional[float] = None
     imply_added: bool = True
+    method: str = "ls"  # "ls" | "projection"
+    t_range: Optional[Tuple[float, float]] = None
+    n_blocks: int = DEFAULT_N_BLOCKS
     name: str = "oscillator"
 
 
@@ -107,6 +116,330 @@ def _window_ls(
     return Cm, Cv, float(h[0]), float(h[1]), True, "ok"
 
 
+def estimate_f0_welch(y: np.ndarray, dt: float) -> float:
+    """
+    Response frequency from Welch spectrum of ``y`` with parabolic peak refinement.
+
+    Segment length ``min(256, ⌊N/4⌋)``, Hann, 50% overlap (registered).
+    """
+    from scipy.signal import welch
+
+    y = np.asarray(y, dtype=float).reshape(-1)
+    n = int(y.size)
+    if n < 16 or dt <= 0.0:
+        return float("nan")
+    nperseg = int(min(256, max(16, n // 4)))
+    noverlap = nperseg // 2
+    freqs, pxx = welch(
+        y - np.mean(y),
+        fs=1.0 / float(dt),
+        window="hann",
+        nperseg=nperseg,
+        noverlap=noverlap,
+        detrend=False,
+    )
+    if freqs.size < 3:
+        return float("nan")
+    k0 = 1 + int(np.argmax(pxx[1:]))
+    if k0 <= 0 or k0 >= freqs.size - 1:
+        return float(freqs[k0])
+    a = float(np.log(max(pxx[k0 - 1], TAU)))
+    b = float(np.log(max(pxx[k0], TAU)))
+    c = float(np.log(max(pxx[k0 + 1], TAU)))
+    denom = a - 2.0 * b + c
+    if abs(denom) < TAU:
+        return float(freqs[k0])
+    delta = 0.5 * (a - c) / denom
+    delta = float(np.clip(delta, -1.0, 1.0))
+    df = float(freqs[1] - freqs[0])
+    return float(freqs[k0] + delta * df)
+
+
+def _student_t_ppf_095(df: float) -> float:
+    """Two-sided 90% → one-sided 95% Student-t quantile."""
+    from scipy.stats import t as student_t
+
+    df_u = float(max(df, 1.0))
+    return float(student_t.ppf(0.95, df_u))
+
+
+def _lag1_corr(x: np.ndarray) -> float:
+    x = np.asarray(x, dtype=float).reshape(-1)
+    if x.size < 3:
+        return 0.0
+    a = x[:-1]
+    b = x[1:]
+    if float(np.std(a)) < TAU or float(np.std(b)) < TAU:
+        return 0.0
+    return float(np.corrcoef(a, b)[0, 1])
+
+
+def _keff(K: int, rho1: float) -> float:
+    rho = float(np.clip(rho1, -0.99, 0.99))
+    raw = float(K) * (1.0 - rho) / (1.0 + rho)
+    return float(np.clip(raw, 2.0, float(K)))
+
+
+def _project_cm_cv(
+    yddot: np.ndarray,
+    ydot: np.ndarray,
+    F: np.ndarray,
+    t: np.ndarray,
+    f0: float,
+    md: float,
+    rho_DU: float,
+) -> Tuple[float, float, bool, str]:
+    """Single-frequency Morison projection at ``f0`` on the supplied window."""
+    if not np.isfinite(f0) or f0 <= 0.0:
+        return np.nan, np.nan, False, "bad_f0"
+    w = 2.0 * np.pi * float(f0)
+    c = np.cos(w * t)
+    s = np.sin(w * t)
+    G = np.array(
+        [
+            [-md * float(np.dot(yddot, c)), -rho_DU * float(np.dot(ydot, c))],
+            [-md * float(np.dot(yddot, s)), -rho_DU * float(np.dot(ydot, s))],
+        ],
+        dtype=float,
+    )
+    b = np.array([float(np.dot(F, c)), float(np.dot(F, s))], dtype=float)
+    if not (np.isfinite(G).all() and np.isfinite(b).all()):
+        return np.nan, np.nan, False, "projection_nonfinite"
+    try:
+        cond = float(np.linalg.cond(G))
+        if not np.isfinite(cond) or cond > 1e12:
+            return np.nan, np.nan, False, "projection_ill_conditioned"
+        coef = np.linalg.solve(G, b)
+    except np.linalg.LinAlgError:
+        return np.nan, np.nan, False, "projection_failed"
+    return float(coef[0]), float(coef[1]), True, "ok"
+
+
+def _detect_steady_window(
+    y: np.ndarray,
+    dt: float,
+    f0: float,
+) -> Tuple[int, int, str, Optional[str]]:
+    """
+    Return ``(i0, i1, window_source, ni_reason)``.
+
+    Blocks of ``5 / f̂0`` samples; start at first block after which successive
+    peak amplitudes change by ≤ 2% for the remainder. Fallback: last 70%.
+    Fewer than 4 remaining five-period blocks → NI.
+    """
+    y = np.asarray(y, dtype=float).reshape(-1)
+    n = int(y.size)
+    nb = int(max(round(STEADY_PERIODS_PER_BLOCK / (float(f0) * float(dt))), 8))
+    n_blocks = n // nb
+    if n_blocks < STEADY_MIN_BLOCKS:
+        i0 = int(round((1.0 - FALLBACK_LAST_FRAC) * n))
+        n_remain = (n - i0) // nb
+        if n_remain < STEADY_MIN_BLOCKS:
+            return 0, n, "fallback_last70", "too_few_steady_blocks"
+        return i0, n, "fallback_last70", None
+
+    amps: List[float] = []
+    for i in range(n_blocks):
+        seg = y[i * nb : (i + 1) * nb]
+        seg = seg - float(np.mean(seg))
+        amps.append(0.5 * float(np.max(seg) - np.min(seg)))
+
+    start_block: Optional[int] = None
+    for j in range(max(n_blocks - 1, 0)):
+        ok = True
+        for k in range(j, n_blocks - 1):
+            den = max(amps[k], amps[k + 1], 1e-30)
+            if abs(amps[k + 1] - amps[k]) / den > STEADY_AMP_TOL:
+                ok = False
+                break
+        if ok:
+            start_block = j
+            break
+
+    if start_block is None:
+        i0 = int(round((1.0 - FALLBACK_LAST_FRAC) * n))
+        source = "fallback_last70"
+    else:
+        i0 = int(start_block * nb)
+        source = "detected"
+
+    n_remain = (n - i0) // nb
+    if n_remain < STEADY_MIN_BLOCKS:
+        return i0, n, source, "too_few_steady_blocks"
+    return i0, n, source, None
+
+
+def _block_student_halfwidths(
+    block_Cm: np.ndarray,
+    block_Cv: np.ndarray,
+) -> Tuple[float, float, float, float, float, float]:
+    """
+    Return mean_Cm, mean_Cv, h_Cm, h_Cv, K_eff_Cm, K_eff_Cv.
+
+    SE uses ``s / sqrt(K_eff)``; half-width uses Student-t 0.95 quantile with
+    ``(K_eff − 1)`` degrees of freedom.
+    """
+    Cm_a = np.asarray(block_Cm, dtype=float)
+    Cv_a = np.asarray(block_Cv, dtype=float)
+    K = int(Cm_a.size)
+    mean_Cm = float(np.mean(Cm_a))
+    mean_Cv = float(np.mean(Cv_a))
+    if K < 2:
+        return mean_Cm, mean_Cv, float("nan"), float("nan"), float(K), float(K)
+
+    def _one(vals: np.ndarray, mean: float) -> Tuple[float, float]:
+        rho = _lag1_corr(vals)
+        ke = _keff(K, rho)
+        s = float(np.std(vals, ddof=1))
+        se = s / np.sqrt(ke)
+        h = _student_t_ppf_095(ke - 1.0) * se
+        floor = 1e-10 * (1.0 + abs(mean))
+        return float(h + floor), float(ke)
+
+    hCm, keCm = _one(Cm_a, mean_Cm)
+    hCv, keCv = _one(Cv_a, mean_Cv)
+    return mean_Cm, mean_Cv, hCm, hCv, keCm, keCv
+
+
+def _evaluate_projection(
+    y: np.ndarray,
+    F: np.ndarray,
+    dt: float,
+    md: float,
+    rho_DU: float,
+    *,
+    t_range: Optional[Tuple[float, float]],
+    n_blocks: int,
+) -> Dict[str, Any]:
+    y = np.asarray(y, dtype=float).reshape(-1)
+    F = np.asarray(F, dtype=float).reshape(-1)
+    n = int(y.size)
+    t_full = np.arange(n, dtype=float) * float(dt)
+
+    f0 = estimate_f0_welch(y, dt)
+    if not np.isfinite(f0) or f0 <= 0.0:
+        return {
+            "identifiable": False,
+            "identifiability_reason": "welch_f0_failed",
+            "C_m": np.nan,
+            "C_v": np.nan,
+            "verdict": "not_identifiable",
+            "method": "projection",
+            "f0_hat": f0,
+        }
+
+    if t_range is not None:
+        t0, t1 = float(t_range[0]), float(t_range[1])
+        mask = (t_full >= t0) & (t_full <= t1)
+        i0 = int(np.argmax(mask)) if mask.any() else 0
+        i1 = int(n - np.argmax(mask[::-1])) if mask.any() else n
+        window_source = "user"
+        nb = int(max(round(STEADY_PERIODS_PER_BLOCK / (float(f0) * float(dt))), 8))
+        if ((i1 - i0) // nb) < STEADY_MIN_BLOCKS:
+            return {
+                "identifiable": False,
+                "identifiability_reason": "too_few_steady_blocks",
+                "C_m": np.nan,
+                "C_v": np.nan,
+                "verdict": "not_identifiable",
+                "method": "projection",
+                "f0_hat": float(f0),
+                "window_source": window_source,
+                "t_range_used": (float(t_full[i0]), float(t_full[min(i1, n) - 1])),
+            }
+    else:
+        i0, i1, window_source, ni = _detect_steady_window(y, dt, f0)
+        if ni is not None:
+            return {
+                "identifiable": False,
+                "identifiability_reason": ni,
+                "C_m": np.nan,
+                "C_v": np.nan,
+                "verdict": "not_identifiable",
+                "method": "projection",
+                "f0_hat": float(f0),
+                "window_source": window_source,
+            }
+
+    # Derivatives on the full record, then slice (avoids new edge artifacts).
+    ydot_full = _deriv(y, dt)
+    yddot_full = _deriv(ydot_full, dt)
+    ydot = ydot_full[i0:i1]
+    yddot = yddot_full[i0:i1]
+    Fw = F[i0:i1]
+    tw = t_full[i0:i1]
+    n_win = int(tw.size)
+    if n_win < 16:
+        return {
+            "identifiable": False,
+            "identifiability_reason": "too_few_samples",
+            "C_m": np.nan,
+            "C_v": np.nan,
+            "verdict": "not_identifiable",
+            "method": "projection",
+            "f0_hat": float(f0),
+            "window_source": window_source,
+        }
+
+    min_len = max(16, n_win // 16)
+    K = int(min(max(int(n_blocks), 2), n_win // min_len))
+    if K < 2:
+        return {
+            "identifiable": False,
+            "identifiability_reason": "too_few_blocks",
+            "C_m": np.nan,
+            "C_v": np.nan,
+            "verdict": "not_identifiable",
+            "method": "projection",
+            "f0_hat": float(f0),
+            "window_source": window_source,
+        }
+
+    block_len = n_win // K
+    Cms: List[float] = []
+    Cvs: List[float] = []
+    for k in range(K):
+        a = k * block_len
+        b = (k + 1) * block_len if k < K - 1 else n_win
+        Cm_k, Cv_k, ok, reason = _project_cm_cv(
+            yddot[a:b], ydot[a:b], Fw[a:b], tw[a:b], f0, md, rho_DU
+        )
+        if not ok:
+            return {
+                "identifiable": False,
+                "identifiability_reason": reason,
+                "C_m": np.nan,
+                "C_v": np.nan,
+                "verdict": "not_identifiable",
+                "method": "projection",
+                "f0_hat": float(f0),
+                "window_source": window_source,
+                "K": K,
+            }
+        Cms.append(Cm_k)
+        Cvs.append(Cv_k)
+
+    mean_Cm, mean_Cv, hCm, hCv, keCm, keCv = _block_student_halfwidths(
+        np.asarray(Cms), np.asarray(Cvs)
+    )
+    return {
+        "identifiable": True,
+        "identifiability_reason": "ok",
+        "C_m": mean_Cm,
+        "C_v": mean_Cv,
+        "error_half_width_Cm": hCm,
+        "error_half_width_Cv": hCv,
+        "verdict": "ok",
+        "method": "projection",
+        "f0_hat": float(f0),
+        "window_source": window_source,
+        "t_range_used": (float(tw[0]), float(tw[-1])),
+        "K": K,
+        "K_eff_Cm": keCm,
+        "K_eff_Cv": keCv,
+    }
+
+
 def evaluate_oscillator(
     state: Mapping[str, Any],
     specs: Sequence[OscillatorSpec],
@@ -119,6 +452,10 @@ def evaluate_oscillator(
             dtype=float,
         )
         dt = float(spec.dt or state.get("ht") or state.get("dt") or 1.0)
+        method = str(getattr(spec, "method", "ls") or "ls").strip().lower()
+        if method not in ("ls", "projection"):
+            raise ValueError(f"OscillatorSpec.method must be 'ls' or 'projection', got {method!r}")
+
         ydot = _deriv(y, dt)
         yddot = _deriv(ydot, dt)
         rho, D = float(spec.rho), float(spec.D)
@@ -175,6 +512,20 @@ def evaluate_oscillator(
 
         if not spec.imply_added:
             row.update({"identifiable": False, "identifiability_reason": "imply_disabled", "verdict": "skipped"})
+            rows.append(row)
+            continue
+
+        if method == "projection":
+            proj = _evaluate_projection(
+                y,
+                F,
+                dt,
+                md,
+                rho_DU,
+                t_range=getattr(spec, "t_range", None),
+                n_blocks=int(getattr(spec, "n_blocks", DEFAULT_N_BLOCKS) or DEFAULT_N_BLOCKS),
+            )
+            row.update(proj)
             rows.append(row)
             continue
 
@@ -245,6 +596,7 @@ __all__ = [
     "ETA_ATT",
     "SW_KC_MAX",
     "SW_BETA_RANGE",
+    "estimate_f0_welch",
     "evaluate_oscillator",
     "stokes_wang_coefficients",
     "attach_oscillator_residuals",
