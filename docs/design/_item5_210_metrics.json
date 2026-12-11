@@ -1,0 +1,97 @@
+{
+  "code_sha": "15c6d7eff23d7ded3cbdda1886d3975aa882b73b",
+  "primary": {
+    "criteria": {
+      "C1": {
+        "pass": true,
+        "measured": 1.0,
+        "parts": {
+          "STAT": 1.0,
+          "STAT0": 1.0,
+          "DRIFT": 1.0,
+          "SW": 1.0
+        }
+      },
+      "C2": {
+        "pass": true,
+        "STAT": {
+          "coverage": 0.8888888888888888,
+          "floor": 0.7,
+          "ceil": 1.1
+        },
+        "STAT0": {
+          "coverage": 1.0,
+          "floor": 0.7,
+          "ceil": 1.1
+        }
+      },
+      "C3": {
+        "pass": true,
+        "false_settled_rate": 0.0
+      },
+      "C4": {
+        "pass": true,
+        "TRAN_settled": 1.0,
+        "TRAN_SHORT_na": 1.0
+      }
+    },
+    "go_no_go": "SHIP",
+    "per_counts": {
+      "STAT": 9,
+      "STAT0": 9,
+      "TRAN": 9,
+      "TRAN_SHORT": 9,
+      "DRIFT": 8,
+      "SW": 8,
+      "NOISE": 8
+    }
+  },
+  "confirmation": {
+    "criteria": {
+      "C1": {
+        "pass": true,
+        "measured": 1.0,
+        "parts": {
+          "STAT": 1.0,
+          "STAT0": 1.0,
+          "DRIFT": 1.0,
+          "SW": 1.0
+        }
+      },
+      "C2": {
+        "pass": true,
+        "STAT": {
+          "coverage": 0.8888888888888888,
+          "floor": 0.7,
+          "ceil": 1.1
+        },
+        "STAT0": {
+          "coverage": 1.0,
+          "floor": 0.7,
+          "ceil": 1.1
+        }
+      },
+      "C3": {
+        "pass": true,
+        "false_settled_rate": 0.0
+      },
+      "C4": {
+        "pass": true,
+        "TRAN_settled": 1.0,
+        "TRAN_SHORT_na": 1.0
+      }
+    },
+    "go_no_go": "SHIP",
+    "per_counts": {
+      "STAT": 9,
+      "STAT0": 9,
+      "TRAN": 9,
+      "TRAN_SHORT": 9,
+      "DRIFT": 8,
+      "SW": 8,
+      "NOISE": 8
+    }
+  },
+  "go_no_go": "SHIP",
+  "elapsed_s": 1.0125410556793213
+}
