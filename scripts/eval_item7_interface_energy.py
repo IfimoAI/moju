@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""2.10.0 Item 7 — InterfaceEnergySpec dual-seed gate (7-N seeds; dual E_scale)."""
+"""2.10.0 Item 7 — InterfaceEnergySpec gate (amendment 7-S).
+
+Gating: structural default on seeds 9001–9900 / 10001–10900.
+Registered columns are reported for information only.
+"""
 
 from __future__ import annotations
 
@@ -27,9 +31,9 @@ OUT = ROOT / "docs" / "design"
 FIG = OUT / "figures_2.10.0"
 FIG.mkdir(parents=True, exist_ok=True)
 
-# Amendment 7-N ranges
-PRIMARY_BASE = 7001
-CONFIRM_BASE = 8001
+# Amendment 7-S ranges
+PRIMARY_BASE = 9001
+CONFIRM_BASE = 10001
 BLOCKS = {
     "FD": (0, 150),
     "FORCED": (150, 300),
@@ -53,7 +57,6 @@ INJ_MULT = (0.5, 1.0, 2.0, 3.0, 5.0)
 
 
 def _cp_upper(k: int, n: int, alpha: float = 0.05) -> float:
-    """Clopper–Pearson 95% upper bound on a binomial proportion."""
     if n <= 0:
         return float("nan")
     if k >= n:
@@ -62,7 +65,6 @@ def _cp_upper(k: int, n: int, alpha: float = 0.05) -> float:
 
 
 def _cp_lower(k: int, n: int, alpha: float = 0.05) -> float:
-    """Clopper–Pearson 95% lower bound on a binomial proportion."""
     if n <= 0:
         return float("nan")
     if k <= 0:
@@ -129,9 +131,6 @@ def fixture(seed: int, base: int, cls: str) -> dict:
         mult = INJ_MULT[(seed - (base + BLOCKS["INJ"][0])) % 5]
         ydot = np.gradient(y, DT)
         yddot = np.gradient(ydot, DT)
-        # Target R ≈ mult·τ_E under the scale used at eval time: inject via α·ẏ
-        # using structural scale as a stable target size (same absolute injection
-        # for both scale modes; registered vs structural only changes E_scale).
         F_s = M * yddot + C * ydot + K * y
         T = abs(DT * (y.size - 1))
         E_scale = max(
@@ -179,7 +178,6 @@ def run_fx(fx: dict, scale: str) -> dict:
 
 
 def _eval_set(base: int, scale: str) -> dict:
-    # E2 per class
     e2 = {}
     for cls in ("FD", "FORCED", "ZD", "NOISE"):
         flags = []
@@ -197,7 +195,6 @@ def _eval_set(base: int, scale: str) -> dict:
         }
     e2_pass = all(v["pass"] for v in e2.values())
 
-    # E1 INJ at mult >= 3
     inj_hi = []
     for s in _seeds(base, "INJ"):
         fx = fixture(s, base, "INJ")
@@ -212,7 +209,6 @@ def _eval_set(base: int, scale: str) -> dict:
         "pass": e1_rate >= 0.95,
     }
 
-    # E3 ZD Pass
     zd = [run_fx(fixture(s, base, "ZD"), scale)["verdict"] == "Pass" for s in _seeds(base, "ZD")]
     k3, n3 = int(sum(zd)), len(zd)
     e3_rate = k3 / n3 if n3 else 0.0
@@ -223,7 +219,6 @@ def _eval_set(base: int, scale: str) -> dict:
         "pass": e3_rate >= 0.95,
     }
 
-    # E4: every 30th seed in INJ+AAM range without spec
     e4_ok = True
     for s in list(range(base + 600, base + 900, 30))[:10]:
         y = _motion(s, "FD")
@@ -231,7 +226,6 @@ def _eval_set(base: int, scale: str) -> dict:
         rep = run_fx({"y": y, "F": F, "no_spec": True}, scale)
         e4_ok = e4_ok and ("interface_energy_reports" not in rep)
 
-    # E5 AAM
     aam_flag, aam_pass = [], []
     for s in _seeds(base, "AAM"):
         fx = fixture(s, base, "AAM")
@@ -262,48 +256,13 @@ def _eval_set(base: int, scale: str) -> dict:
     return {"criteria": criteria, "go_no_go": "SHIP" if ship else "DROP", "scale": scale, "base": base}
 
 
-def _decision(reg: dict, struct: dict) -> dict:
-    """Pre-declared decision rule (set before runs)."""
-    r_ok = reg["primary"]["go_no_go"] == "SHIP" and reg["confirmation"]["go_no_go"] == "SHIP"
-    s_ok = struct["primary"]["go_no_go"] == "SHIP" and struct["confirmation"]["go_no_go"] == "SHIP"
-    if r_ok:
-        return {
-            "status": "SHIP",
-            "default_scale": "registered",
-            "note": "registered passes E1–E5 on both sets; structural remains an option",
-        }
-    # registered fails only E5?
-    def _only_e5(pack):
-        fails = [k for k, v in pack["criteria"].items() if not v["pass"]]
-        return fails == ["E5"]
-
-    reg_only_e5 = _only_e5(reg["primary"]) and _only_e5(reg["confirmation"])
-    # Check E5 failure looks like denom inflation: AAM flag rate low, phys pass high
-    def _e5_denom(pack):
-        e5 = pack["criteria"]["E5"]
-        return e5["aam_flag_rate"] < 0.95 and e5["phys_pass_rate"] >= 0.95
-
-    denom = _e5_denom(reg["primary"]) and _e5_denom(reg["confirmation"])
-    if reg_only_e5 and denom and s_ok:
-        return {
-            "status": "STOP_FOR_APPROVAL",
-            "default_scale": None,
-            "note": "registered fails only E5 (contaminated F inflates denominator); structural passes all — awaiting approval to make structural the default",
-        }
-    return {
-        "status": "DROP",
-        "default_scale": None,
-        "note": "Item 7 DROP from 2.10.0 under failed-gate process (no retune)",
-    }
-
-
 def main():
     t0 = time.time()
     code_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
     started = datetime.now(timezone.utc).isoformat()
 
     results = {}
-    for scale in ("registered", "structural"):
+    for scale in ("structural", "registered"):
         primary = _eval_set(PRIMARY_BASE, scale)
         confirm = _eval_set(CONFIRM_BASE, scale)
         results[scale] = {
@@ -314,36 +273,59 @@ def main():
             else "DROP",
         }
 
-    decision = _decision(results["registered"], results["structural"])
+    # Gating: structural only
+    gate = results["structural"]["go_no_go"]
+    decision = {
+        "status": gate,
+        "default_scale": "structural",
+        "gating": "structural",
+        "registered_info_only": results["registered"]["go_no_go"],
+        "note": (
+            "SHIP under 7-S structural default"
+            if gate == "SHIP"
+            else "DROP Item 7 from 2.10.0 (structural failed; no retune)"
+        ),
+    }
     metrics = {
         "code_sha": code_sha,
         "plan_sha": "430431a",
-        "amendment": "7-N",
+        "amendment": "7-S",
         "tau_E": TAU_E,
         "started_utc": started,
         "finished_utc": datetime.now(timezone.utc).isoformat(),
         "elapsed_s": time.time() - t0,
         "seeds": {
-            "primary": "7001–7900",
-            "confirmation": "8001–8900",
+            "primary": "9001–9900",
+            "confirmation": "10001–10900",
             "bases": [PRIMARY_BASE, CONFIRM_BASE],
         },
-        "registered": results["registered"],
         "structural": results["structural"],
+        "registered": results["registered"],
         "decision": decision,
     }
     (OUT / "_item7_210_metrics.json").write_text(json.dumps(metrics, indent=2, default=float))
 
-    # Figure: E2 FAR per class for both scales / sets
     fig, axes = plt.subplots(1, 2, figsize=(9.2, 3.6), dpi=160, sharey=True)
     classes = ["FD", "FORCED", "ZD", "NOISE"]
     x = np.arange(len(classes))
-    for ax, scale, title in zip(axes, ("registered", "structural"), ("registered E_scale", "structural E_scale")):
+    for ax, scale, title in zip(
+        axes,
+        ("structural", "registered"),
+        ("structural (gating)", "registered (info only)"),
+    ):
         for offset, set_name, color in ((-0.18, "primary", "#2c5f7c"), (0.18, "confirmation", "#b86b3d")):
             far = [results[scale][set_name]["criteria"]["E2"]["per_class"][c]["far"] for c in classes]
             up = [results[scale][set_name]["criteria"]["E2"]["per_class"][c]["cp95_upper"] for c in classes]
             ax.bar(x + offset, far, 0.36, label=set_name, color=color)
-            ax.errorbar(x + offset, far, yerr=[np.zeros(len(classes)), np.array(up) - np.array(far)], fmt="none", ecolor="black", capsize=2, linewidth=0.8)
+            ax.errorbar(
+                x + offset,
+                far,
+                yerr=[np.zeros(len(classes)), np.array(up) - np.array(far)],
+                fmt="none",
+                ecolor="black",
+                capsize=2,
+                linewidth=0.8,
+            )
         ax.axhline(0.02, color="#444", ls="--", lw=0.9, label="FAR ≤ 0.02")
         ax.set_xticks(x)
         ax.set_xticklabels(classes)
@@ -351,26 +333,25 @@ def main():
         ax.set_title(title)
         ax.set_ylabel("false-alarm rate")
         ax.legend(frameon=False, fontsize=8)
-    fig.suptitle("2.10.0 Item 7 — E2 FAR by class (7-N seeds)", y=1.02)
+    fig.suptitle("2.10.0 Item 7 — E2 FAR by class (7-S seeds)", y=1.02)
     fig.tight_layout()
     fig.savefig(FIG / "item7_interface_energy_gates.png", bbox_inches="tight")
     fig.savefig(FIG / "item7_interface_energy_gates.pdf", bbox_inches="tight")
     plt.close(fig)
 
-    summary = {
-        "decision": decision,
-        "registered": results["registered"]["go_no_go"],
-        "structural": results["structural"]["go_no_go"],
-        "code_sha": code_sha,
-    }
-    print(json.dumps(summary, indent=2, default=float))
-    print(json.dumps({
-        "registered_E2_primary": results["registered"]["primary"]["criteria"]["E2"],
-        "registered_E5_primary": results["registered"]["primary"]["criteria"]["E5"],
-        "structural_E5_primary": results["structural"]["primary"]["criteria"]["E5"],
-        "registered_E1_primary": results["registered"]["primary"]["criteria"]["E1"],
-    }, indent=2, default=float))
-    return 0 if decision["status"] == "SHIP" else 1
+    print(json.dumps({"decision": decision, "code_sha": code_sha}, indent=2, default=float))
+    print(
+        json.dumps(
+            {
+                "structural_primary": results["structural"]["primary"]["criteria"],
+                "structural_confirmation": results["structural"]["confirmation"]["criteria"],
+                "registered_primary_E5": results["registered"]["primary"]["criteria"]["E5"],
+            },
+            indent=2,
+            default=float,
+        )
+    )
+    return 0 if gate == "SHIP" else 1
 
 
 if __name__ == "__main__":

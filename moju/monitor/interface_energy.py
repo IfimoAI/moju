@@ -4,6 +4,10 @@ FSI interface energy balance check (Moju 2.10.0 Item 7).
 ``F_fluid`` must be the **physical** fluid force. For solvers that use artificial
 added mass, pass the force **without** the ``m_a · ÿ*`` term; including that
 term will generally **Flag** a consistent case.
+
+Default ``scale="structural"`` normalizes by structural mechanical power so a
+contaminated force cannot inflate the denominator. ``scale="registered"`` uses
+``RMS(|F·ẏ|)`` and can mask added-mass contamination.
 """
 
 from __future__ import annotations
@@ -33,10 +37,11 @@ class InterfaceEnergySpec:
         FSI schemes; those belong to the numerical solver, not the physical
         interface force.
     scale :
-        ``"registered"`` — \(E_{\mathrm{scale}}=\max(\mathrm{RMS}(|F\dot y|)\cdot|W|,
-        \tfrac12 k\,\mathrm{RMS}(y)^2,\varepsilon_E)\) (plan definition).
-        ``"structural"`` — same formula with \(F\) replaced by the structural
-        force \(m\ddot y+c\dot y+ky\) (more robust if \(F\) is contaminated).
+        Default ``"structural"`` — \(E_{\mathrm{scale}}\) uses structural force
+        \(m\ddot y+c\dot y+ky\) so a contaminated \(F\) cannot inflate the
+        denominator. Optional ``"registered"`` — uses \(F\) itself
+        (\(\max(\mathrm{RMS}(|F\dot y|)\cdot|W|,\ldots)\)); **warning:** can mask
+        artificial added-mass contamination of \(F_{\mathrm{fluid}}\).
     """
 
     y: Any
@@ -47,7 +52,7 @@ class InterfaceEnergySpec:
     dt: Optional[float] = None
     t_range: Optional[Tuple[float, float]] = None
     tau_E: float = TAU_E
-    scale: str = SCALE_REGISTERED
+    scale: str = SCALE_STRUCTURAL
     name: str = "interface_energy"
 
 
@@ -131,7 +136,7 @@ def evaluate_interface_energy(
             dtype=float,
         ).reshape(-1)
         dt = float(spec.dt or state.get("ht") or state.get("dt") or 1.0)
-        scale = str(getattr(spec, "scale", SCALE_REGISTERED) or SCALE_REGISTERED)
+        scale = str(getattr(spec, "scale", SCALE_STRUCTURAL) or SCALE_STRUCTURAL)
         i0, i1 = _window_slice(y.size, dt, spec.t_range)
         if i1 - i0 < 32:
             rows.append(
