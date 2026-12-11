@@ -1,9 +1,40 @@
 {
-  "code_sha": "15c6d7eff23d7ded3cbdda1886d3975aa882b73b",
+  "code_sha": "ec9238862566aaad34edb9bd7103c38214ef1c60",
+  "amendment": "6-R",
+  "started_utc": "2026-12-11T16:22:53.948567+00:00",
+  "finished_utc": "2026-12-11T16:22:53.951561+00:00",
+  "elapsed_s": 0.018062829971313477,
+  "tol_half_digit": {
+    "p": 0.005,
+    "phi_ext21": 5e-05,
+    "ea21": 0.0005,
+    "eext21": 0.0005,
+    "GCI_fine21": 0.0005,
+    "r21": 0.05,
+    "r32": 0.0005
+  },
+  "independent": {
+    "phi": [
+      0.9705,
+      0.96854,
+      0.96178
+    ],
+    "h": [
+      1.0,
+      2.0,
+      4.0
+    ],
+    "p": 1.78617,
+    "phi_ext21": 0.9713,
+    "GCI_fine21": 0.00103083,
+    "tol_p": 0.0005,
+    "tol_phi_ext": 5e-06,
+    "tol_gci": 5e-07
+  },
   "primary": {
     "criteria": {
       "G1": {
-        "pass": true,
+        "pass": false,
         "columns": {
           "monotonic_reattachment": {
             "pass": true,
@@ -24,22 +55,15 @@
               "eext21": 0.01710231791444215,
               "GCI_fine21": 0.021749870594558643,
               "verdict": "Monotonic"
-            },
-            "paper": {
-              "p": 1.53,
-              "phi_ext21": 6.1685,
-              "ea21": 0.015,
-              "eext21": 0.017,
-              "GCI_fine21": 0.022
             }
           },
           "p_lt_1_velocity": {
-            "pass": true,
+            "pass": false,
             "checks": {
               "p": true,
               "phi_ext21": true,
               "ea21": true,
-              "eext21": true,
+              "eext21": false,
               "GCI_fine21": true,
               "r21": true,
               "r32": true
@@ -51,13 +75,6 @@
               "eext21": 0.008465355340007384,
               "GCI_fine21": 0.010672036758370564,
               "verdict": "Monotonic"
-            },
-            "paper": {
-              "p": 0.75,
-              "phi_ext21": 10.8801,
-              "ea21": 0.006,
-              "eext21": 0.009,
-              "GCI_fine21": 0.011
             }
           },
           "oscillatory_velocity": {
@@ -79,16 +96,25 @@
               "eext21": 0.003762096886093449,
               "GCI_fine21": 0.004720379633135601,
               "verdict": "Oscillatory"
-            },
-            "paper": {
-              "p": 1.51,
-              "phi_ext21": 6.0269,
-              "ea21": 0.007,
-              "eext21": 0.004,
-              "GCI_fine21": 0.005
             }
           }
         }
+      },
+      "G_ind": {
+        "pass": true,
+        "checks": {
+          "verdict_mon": true,
+          "p": true,
+          "phi_ext21": true,
+          "GCI_fine21": true
+        },
+        "computed": {
+          "p": 1.78616959216692,
+          "phi_ext21": 0.9713003333333334,
+          "GCI_fine21": 0.001030826034690117,
+          "verdict": "Monotonic"
+        },
+        "source": "NPARC/NASA GRC spatconv tutorial"
       },
       "G2": {
         "pass": true,
@@ -103,12 +129,12 @@
         "rate": 1.0
       }
     },
-    "go_no_go": "SHIP"
+    "go_no_go": "DROP"
   },
   "confirmation": {
     "criteria": {
       "G1": {
-        "pass": true,
+        "pass": false,
         "columns": {
           "monotonic_reattachment": {
             "pass": true,
@@ -129,22 +155,15 @@
               "eext21": 0.01710231791444215,
               "GCI_fine21": 0.021749870594558643,
               "verdict": "Monotonic"
-            },
-            "paper": {
-              "p": 1.53,
-              "phi_ext21": 6.1685,
-              "ea21": 0.015,
-              "eext21": 0.017,
-              "GCI_fine21": 0.022
             }
           },
           "p_lt_1_velocity": {
-            "pass": true,
+            "pass": false,
             "checks": {
               "p": true,
               "phi_ext21": true,
               "ea21": true,
-              "eext21": true,
+              "eext21": false,
               "GCI_fine21": true,
               "r21": true,
               "r32": true
@@ -156,13 +175,6 @@
               "eext21": 0.008465355340007384,
               "GCI_fine21": 0.010672036758370564,
               "verdict": "Monotonic"
-            },
-            "paper": {
-              "p": 0.75,
-              "phi_ext21": 10.8801,
-              "ea21": 0.006,
-              "eext21": 0.009,
-              "GCI_fine21": 0.011
             }
           },
           "oscillatory_velocity": {
@@ -184,16 +196,25 @@
               "eext21": 0.003762096886093449,
               "GCI_fine21": 0.004720379633135601,
               "verdict": "Oscillatory"
-            },
-            "paper": {
-              "p": 1.51,
-              "phi_ext21": 6.0269,
-              "ea21": 0.007,
-              "eext21": 0.004,
-              "GCI_fine21": 0.005
             }
           }
         }
+      },
+      "G_ind": {
+        "pass": true,
+        "checks": {
+          "verdict_mon": true,
+          "p": true,
+          "phi_ext21": true,
+          "GCI_fine21": true
+        },
+        "computed": {
+          "p": 1.78616959216692,
+          "phi_ext21": 0.9713003333333334,
+          "GCI_fine21": 0.001030826034690117,
+          "verdict": "Monotonic"
+        },
+        "source": "NPARC/NASA GRC spatconv tutorial"
       },
       "G2": {
         "pass": true,
@@ -208,9 +229,8 @@
         "rate": 1.0
       }
     },
-    "go_no_go": "SHIP"
+    "go_no_go": "DROP"
   },
-  "go_no_go": "SHIP",
-  "elapsed_s": 0.01741313934326172,
-  "celik_table1_source": "ASME J. Fluids Eng. 130, 078001 (2008) doi:10.1115/1.2960953 Table 1"
+  "go_no_go": "DROP",
+  "celik_table1_source": "Celik et al., J. Fluids Eng. 130, 078001 (2008), Table 1"
 }
