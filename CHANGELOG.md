@@ -4,6 +4,13 @@ All notable changes to moju are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2.10.0] - TBD
+
+### Notes
+
+- Provenance retrospective for 2.8.0 / 2.9.0 gated decisions:
+  [`docs/validation/provenance-2.8-2.9.md`](docs/validation/provenance-2.8-2.9.md).
+
 ## [2.9.0] - 2026-12-10
 
 ### Added
