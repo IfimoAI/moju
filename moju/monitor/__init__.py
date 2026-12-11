@@ -142,6 +142,13 @@ from moju.monitor.frame_acceleration import FrameAccelerationSpec
 from moju.monitor.oscillator import OscillatorSpec, stokes_wang_coefficients
 from moju.monitor.reference_registry import ReferenceRelationRegistry, check_reference
 from moju.monitor.force_field import BodySurface, ForceFieldSpec, evaluate_force_field
+from moju.monitor.interface_energy import (
+    InterfaceEnergySpec,
+    TAU_E,
+    SCALE_REGISTERED,
+    SCALE_STRUCTURAL,
+    evaluate_interface_energy,
+)
 
 __all__ = [
     "audit_meta",
@@ -233,6 +240,11 @@ __all__ = [
     "BodySurface",
     "ForceFieldSpec",
     "evaluate_force_field",
+    "InterfaceEnergySpec",
+    "TAU_E",
+    "SCALE_REGISTERED",
+    "SCALE_STRUCTURAL",
+    "evaluate_interface_energy",
     "ReferenceRelationRegistry",
     "check_reference",
     "ConstitutiveCustomSpec",
