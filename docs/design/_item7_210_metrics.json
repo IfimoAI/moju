@@ -1,0 +1,95 @@
+{
+  "code_sha": "42e122753e54cc2a423258882f6ba7270a418e99",
+  "tau_E": 0.05,
+  "primary": {
+    "criteria": {
+      "E1": {
+        "pass": true,
+        "detection_rate": 1.0,
+        "n": 9
+      },
+      "E2": {
+        "pass": true,
+        "far": 0.0,
+        "n_total": 150,
+        "n_per_class": {
+          "FD": 38,
+          "FORCED": 38,
+          "ZD": 37,
+          "NOISE": 37
+        }
+      },
+      "E3": {
+        "pass": true,
+        "pass_rate": 1.0,
+        "n": 22
+      },
+      "E4": {
+        "pass": true
+      },
+      "E5": {
+        "pass": true,
+        "aam_flag_rate": 1.0,
+        "phys_pass_rate": 1.0,
+        "n": 21
+      }
+    },
+    "go_no_go": "SHIP",
+    "counts": {
+      "FD": 22,
+      "FORCED": 22,
+      "ZD": 22,
+      "INJ": 21,
+      "NOISE": 21,
+      "AAM": 21,
+      "PARITY": 21
+    }
+  },
+  "confirmation": {
+    "criteria": {
+      "E1": {
+        "pass": true,
+        "detection_rate": 1.0,
+        "n": 9
+      },
+      "E2": {
+        "pass": true,
+        "far": 0.0,
+        "n_total": 150,
+        "n_per_class": {
+          "FD": 38,
+          "FORCED": 38,
+          "ZD": 37,
+          "NOISE": 37
+        }
+      },
+      "E3": {
+        "pass": true,
+        "pass_rate": 1.0,
+        "n": 22
+      },
+      "E4": {
+        "pass": true
+      },
+      "E5": {
+        "pass": true,
+        "aam_flag_rate": 1.0,
+        "phys_pass_rate": 1.0,
+        "n": 21
+      }
+    },
+    "go_no_go": "SHIP",
+    "counts": {
+      "FD": 22,
+      "FORCED": 22,
+      "ZD": 22,
+      "INJ": 21,
+      "NOISE": 21,
+      "AAM": 21,
+      "PARITY": 21
+    }
+  },
+  "go_no_go": "SHIP",
+  "elapsed_s": 1.0844500064849854,
+  "note": "E2 FAR: 150 pooled consistent FD/FORCED/ZD/NOISE trials per set (rotate); E_scale=structural power"
+}
