@@ -1,0 +1,649 @@
+{
+  "item": 1,
+  "go_no_go": "SHIP",
+  "started": "2026-12-11T14:05:37Z",
+  "finished": "2026-12-11T14:05:44Z",
+  "primary": {
+    "set": "primary",
+    "n": 31,
+    "n_pass": 31,
+    "pass": true,
+    "max_delta": 0.0,
+    "rows": [
+      {
+        "seed": 5101,
+        "class": "BC-D",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5102,
+        "class": "IC",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5103,
+        "class": "CONS",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5104,
+        "class": "FRAME",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5105,
+        "class": "FF1",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5106,
+        "class": "FF2",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5107,
+        "class": "BC-D",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5108,
+        "class": "IC",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5109,
+        "class": "CONS",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5110,
+        "class": "FRAME",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5111,
+        "class": "FF1",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5112,
+        "class": "FF2",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5113,
+        "class": "BC-D",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5114,
+        "class": "IC",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5115,
+        "class": "CONS",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5116,
+        "class": "FRAME",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5117,
+        "class": "FF1",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5118,
+        "class": "FF2",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5119,
+        "class": "BC-D",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5120,
+        "class": "IC",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5121,
+        "class": "CONS",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5122,
+        "class": "FRAME",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5123,
+        "class": "FF1",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5124,
+        "class": "FF2",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5125,
+        "class": "BC-D",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5126,
+        "class": "IC",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5127,
+        "class": "CONS",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5128,
+        "class": "FRAME",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5129,
+        "class": "FF1",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5130,
+        "class": "FF2",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": null,
+        "class": "NONE",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      }
+    ]
+  },
+  "confirmation": {
+    "set": "confirmation",
+    "n": 31,
+    "n_pass": 31,
+    "pass": true,
+    "max_delta": 0.0,
+    "rows": [
+      {
+        "seed": 5131,
+        "class": "BC-D",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5132,
+        "class": "IC",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5133,
+        "class": "CONS",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5134,
+        "class": "FRAME",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5135,
+        "class": "FF1",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5136,
+        "class": "FF2",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5137,
+        "class": "BC-D",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5138,
+        "class": "IC",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5139,
+        "class": "CONS",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5140,
+        "class": "FRAME",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5141,
+        "class": "FF1",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5142,
+        "class": "FF2",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5143,
+        "class": "BC-D",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5144,
+        "class": "IC",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5145,
+        "class": "CONS",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5146,
+        "class": "FRAME",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5147,
+        "class": "FF1",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5148,
+        "class": "FF2",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5149,
+        "class": "BC-D",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5150,
+        "class": "IC",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5151,
+        "class": "CONS",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5152,
+        "class": "FRAME",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5153,
+        "class": "FF1",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5154,
+        "class": "FF2",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5155,
+        "class": "BC-D",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5156,
+        "class": "IC",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5157,
+        "class": "CONS",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5158,
+        "class": "FRAME",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5159,
+        "class": "FF1",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": 5160,
+        "class": "FF2",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      },
+      {
+        "seed": null,
+        "class": "NONE",
+        "max_abs_category_delta": 0.0,
+        "pass": true,
+        "execution_batched": "batched",
+        "execution_loop": "loop",
+        "side_present": true
+      }
+    ]
+  },
+  "tol": 1e-10,
+  "seeds": {
+    "primary": [
+      5101,
+      5102,
+      5103,
+      5104,
+      5105,
+      5106,
+      5107,
+      5108,
+      5109,
+      5110,
+      5111,
+      5112,
+      5113,
+      5114,
+      5115,
+      5116,
+      5117,
+      5118,
+      5119,
+      5120,
+      5121,
+      5122,
+      5123,
+      5124,
+      5125,
+      5126,
+      5127,
+      5128,
+      5129,
+      5130
+    ],
+    "confirmation": [
+      5131,
+      5132,
+      5133,
+      5134,
+      5135,
+      5136,
+      5137,
+      5138,
+      5139,
+      5140,
+      5141,
+      5142,
+      5143,
+      5144,
+      5145,
+      5146,
+      5147,
+      5148,
+      5149,
+      5150,
+      5151,
+      5152,
+      5153,
+      5154,
+      5155,
+      5156,
+      5157,
+      5158,
+      5159,
+      5160
+    ]
+  }
+}
