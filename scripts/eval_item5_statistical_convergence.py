@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""2.10.0 Item 5 — StatisticalConvergenceSpec dual-seed gate."""
+"""2.10.0 Item 5 — StatisticalConvergenceSpec gate (amendment 5-R)."""
 
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,12 +25,15 @@ OUT = ROOT / "docs" / "design"
 FIG = OUT / "figures_2.10.0"
 FIG.mkdir(parents=True, exist_ok=True)
 
-PRIMARY = list(range(6101, 6161))
-CONFIRM = list(range(6161, 6221))
-# Long record so white-noise block means settle under δ=0.02 with S=RMS (STAT0):
-# √(2/n_block) ≲ 0.02 ⇒ n_block ≳ 5e3, M=10 ⇒ N ≳ 6e4 after d_min discard.
-N = 65536
+# Amendment 5-R seeds
+PRIMARY = list(range(11001, 11061))
+CONFIRM = list(range(11061, 11121))
+N_CHOICES = (2048, 8192, 32768, 65536)  # ~8, 32, 128, 256 shedding cycles @ 256 samp/cyc
 TRUE_MEAN = 1.5
+
+
+def _N(seed: int, base: int) -> int:
+    return N_CHOICES[(seed - base) % 4]
 
 
 def _run(q: np.ndarray, **kw) -> dict:
@@ -39,84 +44,106 @@ def _run(q: np.ndarray, **kw) -> dict:
     return audit(eng.log, last_residual_dict=res)["statistical_convergence_reports"][0]
 
 
+def _pink(n: int, rng: np.random.Generator) -> np.ndarray:
+    w = rng.normal(size=n)
+    f = np.fft.rfftfreq(n)
+    scale = np.ones_like(f)
+    scale[1:] = 1.0 / np.sqrt(np.maximum(f[1:], f[1]))
+    y = np.fft.irfft(np.fft.rfft(w) * scale, n=n)
+    return y / (np.std(y) + 1e-30)
+
+
 def fixture_stat(seed: int, base: int) -> dict:
+    n = _N(seed, base)
     rng = np.random.default_rng(seed)
-    q = TRUE_MEAN + 0.05 * rng.normal(size=N)
-    return {"q": q, "class": "STAT", "true_mean": TRUE_MEAN, "expect": "Settled", "kw": {}}
+    q = TRUE_MEAN + 0.05 * rng.normal(size=n)
+    return {"q": q, "class": "STAT", "true_mean": TRUE_MEAN, "expect": "Settled", "kw": {}, "N": n}
 
 
 def fixture_stat0(seed: int, base: int) -> dict:
-    # Stationary zero-mean lift-like: integer cycles in each post-discard block so
-    # block means ≈ 0 and settle under auto scale S=RMS (amendment 5a).
+    """Zero-mean stationary; four subtypes (5-R)."""
+    n = _N(seed, base)
     rng = np.random.default_rng(seed)
-    q = np.zeros(N, dtype=float)
-    i0 = int(0.20 * N)
-    n_win = N - i0
-    bl = n_win // 10
-    cycles = 4 + (seed % 3)
-    for k in range(10):
-        a = i0 + k * bl
-        b = i0 + (k + 1) * bl if k < 9 else N
-        tt = np.arange(b - a, dtype=float)
-        q[a:b] = 0.10 * np.sin(2 * np.pi * cycles * tt / max(b - a, 1))
-    # Mild noise; keep mean ≈ 0
-    q = q + 1e-4 * rng.normal(size=N)
-    q[:i0] = q[i0] * np.linspace(0.0, 1.0, i0)  # discarded startup
-    q = q - float(np.mean(q[i0:]))
-    return {"q": q, "class": "STAT0", "true_mean": 0.0, "expect": "Settled", "kw": {}}
+    kind = (seed - base) % 4
+    t = np.arange(n, dtype=float)
+    if kind == 0:
+        # white noise
+        q = rng.normal(size=n)
+    elif kind == 1:
+        # filtered / coloured noise
+        q = _pink(n, rng)
+    elif kind == 2:
+        # non-integer cycles + random phase (not window-aligned)
+        cycles = 3.7 + 0.3 * ((seed % 7) / 6.0)  # non-integer
+        phase = float(rng.uniform(0.0, 2.0 * np.pi))
+        q = 0.10 * np.sin(2.0 * np.pi * cycles * t / n + phase)
+    else:
+        # sinusoid + noise
+        cycles = 5.3 + 0.4 * ((seed % 5) / 4.0)
+        phase = float(rng.uniform(0.0, 2.0 * np.pi))
+        q = 0.10 * np.sin(2.0 * np.pi * cycles * t / n + phase) + 0.02 * rng.normal(size=n)
+    q = q - float(np.mean(q))
+    return {
+        "q": q,
+        "class": "STAT0",
+        "true_mean": 0.0,
+        "expect": "Settled",
+        "kw": {},
+        "N": n,
+        "subtype": ("white", "filtered", "nonint_sin", "sin_noise")[kind],
+    }
 
 
 def fixture_tran(seed: int, base: int) -> dict:
-    t = np.arange(N)
-    # Long enough tail after 20% discard
-    ramp = np.clip(t / (0.25 * N), 0.0, 1.0)
+    n = _N(seed, base)
+    t = np.arange(n)
+    ramp = np.clip(t / (0.25 * n), 0.0, 1.0)
     rng = np.random.default_rng(seed)
-    q = ramp * TRUE_MEAN + 0.02 * rng.normal(size=N)
-    return {"q": q, "class": "TRAN", "true_mean": TRUE_MEAN, "expect": "Settled", "kw": {}}
+    q = ramp * TRUE_MEAN + 0.02 * rng.normal(size=n)
+    return {"q": q, "class": "TRAN", "true_mean": TRUE_MEAN, "expect": "Settled", "kw": {}, "N": n}
 
 
 def fixture_tran_short(seed: int, base: int) -> dict:
-    # User window covering only early transient (< L_min=0.40 of record) → Not assessable
-    t = np.arange(N)
-    ramp = np.clip(t / (0.95 * N), 0.0, 1.0)
+    n = _N(seed, base)
+    t = np.arange(n)
+    ramp = np.clip(t / (0.95 * n), 0.0, 1.0)
     q = ramp * TRUE_MEAN
     return {
         "q": q,
         "class": "TRAN_SHORT",
         "true_mean": TRUE_MEAN,
         "expect": "Not assessable",
-        "kw": {"t_range": (0.0, 0.30 * (N - 1))},
+        "kw": {"t_range": (0.0, 0.30 * (n - 1))},
+        "N": n,
     }
 
 
 def fixture_drift(seed: int, base: int) -> dict:
-    t = np.linspace(0.0, 1.0, N)
+    n = _N(seed, base)
+    t = np.linspace(0.0, 1.0, n)
     rng = np.random.default_rng(seed)
-    q = TRUE_MEAN + 0.8 * t + 0.02 * rng.normal(size=N)
-    return {"q": q, "class": "DRIFT", "true_mean": None, "expect": "Unsettled", "kw": {}}
+    q = TRUE_MEAN + 0.8 * t + 0.02 * rng.normal(size=n)
+    return {"q": q, "class": "DRIFT", "true_mean": None, "expect": "Unsettled", "kw": {}, "N": n}
 
 
 def fixture_sw(seed: int, base: int) -> dict:
+    n = _N(seed, base)
     rng = np.random.default_rng(seed)
-    q = np.zeros(N)
-    # Intermittent two-level switching on long blocks
-    block = N // 8
+    q = np.zeros(n)
+    block = max(n // 8, 1)
     level = 1.0
-    for i in range(0, N, block):
+    for i in range(0, n, block):
         q[i : i + block] = level
         level *= -1.0
-    q = q + 0.02 * rng.normal(size=N)
-    return {"q": q, "class": "SW", "true_mean": None, "expect": "Switching", "kw": {}}
+    q = q + 0.02 * rng.normal(size=n)
+    return {"q": q, "class": "SW", "true_mean": None, "expect": "Switching", "kw": {}, "N": n}
 
 
 def fixture_noise(seed: int, base: int) -> dict:
+    n = _N(seed, base)
     rng = np.random.default_rng(seed)
-    w = rng.normal(size=N)
-    f = np.fft.rfftfreq(N)
-    f = np.maximum(f, 1.0 / N)
-    y = np.fft.irfft(np.fft.rfft(w) / np.sqrt(f), n=N)
-    y = y / (np.std(y) + 1e-30)
-    return {"q": y, "class": "NOISE", "true_mean": 0.0, "expect": None, "kw": {}}
+    y = _pink(n, rng)
+    return {"q": y, "class": "NOISE", "true_mean": 0.0, "expect": None, "kw": {}, "N": n}
 
 
 BUILDERS = {
@@ -149,7 +176,6 @@ def _aggregate(seeds, base: int) -> dict:
             rows.append({"seed": seed, "rep": rep, "fx": fx})
         per[cls] = rows
 
-    # C1: STAT, STAT0 → Settled; DRIFT → Unsettled; SW → Switching
     def rate(cls, expect):
         rs = per[cls]
         return float(np.mean([r["rep"]["verdict"] == expect for r in rs])) if rs else 0.0
@@ -162,7 +188,6 @@ def _aggregate(seeds, base: int) -> dict:
     }
     c1 = float(np.mean(list(c1_parts.values())))
 
-    # C2 coverage STAT and STAT0
     def cov(cls):
         hits = []
         for r in per[cls]:
@@ -181,14 +206,12 @@ def _aggregate(seeds, base: int) -> dict:
     cov_stat0 = cov("STAT0")
     c2 = cov_stat[3] and cov_stat0[3]
 
-    # C3 false Settled on DRIFT ∪ SW
     false = []
     for cls in ("DRIFT", "SW"):
         for r in per[cls]:
             false.append(r["rep"]["verdict"] == "Settled")
     c3_rate = float(np.mean(false)) if false else 0.0
 
-    # C4 TRAN Settled; TRAN_SHORT Not assessable (or Unsettled acceptable? plan: too-short → NA)
     c4_tran = rate("TRAN", "Settled")
     c4_short = rate("TRAN_SHORT", "Not assessable")
     c4 = (c4_tran >= 0.90) and (c4_short >= 0.90)
@@ -201,30 +224,40 @@ def _aggregate(seeds, base: int) -> dict:
             "STAT0": {"coverage": cov_stat0[0], "floor": cov_stat0[1], "ceil": cov_stat0[2]},
         },
         "C3": {"pass": c3_rate <= 0.05, "false_settled_rate": c3_rate},
-        "C4": {
-            "pass": bool(c4),
-            "TRAN_settled": c4_tran,
-            "TRAN_SHORT_na": c4_short,
-        },
+        "C4": {"pass": c4, "TRAN_Settled": c4_tran, "TRAN_SHORT_NA": c4_short},
     }
     ship = all(c["pass"] for c in criteria.values())
-    return {"criteria": criteria, "go_no_go": "SHIP" if ship else "DROP", "per_counts": {k: len(v) for k, v in by.items()}}
+    n_hist = {}
+    for cls in classes:
+        for r in per[cls]:
+            n_hist[r["fx"]["N"]] = n_hist.get(r["fx"]["N"], 0) + 1
+    return {
+        "criteria": criteria,
+        "go_no_go": "SHIP" if ship else "DROP",
+        "N_histogram": n_hist,
+        "stat0_subtypes": {
+            r["fx"].get("subtype"): r["rep"]["verdict"] for r in per["STAT0"]
+        },
+    }
 
 
 def main():
     t0 = time.time()
-    import subprocess
-
     code_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
-    primary = _aggregate(PRIMARY, 6101)
-    confirm = _aggregate(CONFIRM, 6161)
+    started = datetime.now(timezone.utc).isoformat()
+    primary = _aggregate(PRIMARY, 11001)
+    confirm = _aggregate(CONFIRM, 11061)
     ship = primary["go_no_go"] == "SHIP" and confirm["go_no_go"] == "SHIP"
     metrics = {
         "code_sha": code_sha,
+        "amendment": "5-R",
+        "started_utc": started,
+        "finished_utc": datetime.now(timezone.utc).isoformat(),
+        "elapsed_s": time.time() - t0,
+        "seeds": {"primary": "11001–11060", "confirmation": "11061–11120"},
         "primary": primary,
         "confirmation": confirm,
         "go_no_go": "SHIP" if ship else "DROP",
-        "elapsed_s": time.time() - t0,
     }
     (OUT / "_item5_210_metrics.json").write_text(json.dumps(metrics, indent=2, default=float))
     labels = ["C1", "C2", "C3", "C4"]
@@ -235,23 +268,13 @@ def main():
     ax.set_xticks(x)
     ax.set_xticklabels(labels)
     ax.set_ylim(0, 1.15)
-    ax.set_title("2.10.0 Item 5 — statistical convergence")
+    ax.set_title("2.10.0 Item 5 — statistical convergence (5-R)")
     ax.legend(frameon=False)
     fig.tight_layout()
     fig.savefig(FIG / "item5_statistical_convergence_gates.png")
     fig.savefig(FIG / "item5_statistical_convergence_gates.pdf")
     plt.close(fig)
-    print(
-        json.dumps(
-            {
-                "go_no_go": metrics["go_no_go"],
-                "primary": {k: v.get("pass") for k, v in primary["criteria"].items()},
-                "confirmation": {k: v.get("pass") for k, v in confirm["criteria"].items()},
-                "primary_detail": primary["criteria"],
-            },
-            indent=2,
-        )
-    )
+    print(json.dumps({"go_no_go": metrics["go_no_go"], "code_sha": code_sha, "primary": primary["criteria"], "confirmation": confirm["criteria"]}, indent=2, default=float))
     return 0 if ship else 1
 
 
