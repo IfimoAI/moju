@@ -23,10 +23,14 @@ OUT = ROOT / "docs" / "design"
 FIG = OUT / "figures_2.9.1"
 FIG.mkdir(parents=True, exist_ok=True)
 
-PRIMARY = list(range(5501, 5561))
-CONFIRM = list(range(5561, 5621))
+# Amendment 2-R: never-used seeds (retired 5501–5620); β_wrong band below.
+PRIMARY = list(range(11301, 11361))
+CONFIRM = list(range(11361, 11421))
 R_MIN = 0.05
 TAU_EPS = 1e-3
+# Physically representative wrong β: r=ν/β ∈ (0, r_min). Includes original β=1 on WV.
+BETA_WRONG_WV = (1.0, 2.0, 5.0, 10.0)
+BETA_WRONG_MIX = (5.0, 10.0, 20.0)  # ν=0.2 ⇒ r∈{0.04,0.02,0.01}; β=1 would give r=0.2>r_min
 
 _NS_SM = {
     "u": "u",
@@ -78,10 +82,15 @@ def _noise(arr: np.ndarray, seed: int, base: int, sig: float = 1e-4) -> np.ndarr
     return out + n
 
 
+def _beta_wrong(seed: int, base: int, choices: tuple[float, ...]) -> float:
+    # Slow cycle across the registered band (independent of class rotation %5).
+    return float(choices[((seed - base) // 5) % len(choices)])
+
+
 def _fixture_wv(seed: int, base: int, *, dtype=np.float64, noise_sig: float | None = None):
     n = 64
     nu = 0.01
-    beta_wrong = 10.0
+    beta_wrong = _beta_wrong(seed, base, BETA_WRONG_WV)
     rng = np.random.default_rng(seed)
     # Mild seed-dependent lap amplitude in (0.03, 0.08)
     lap_amp = 0.03 + 0.05 * ((seed - base) % 10) / 9.0
@@ -107,7 +116,7 @@ def _fixture_wv(seed: int, base: int, *, dtype=np.float64, noise_sig: float | No
         "nu": dtype(nu),
     }
     outer = np.ones(n, dtype=bool)
-    return state, {"outer": outer}, float(nu), "WV"
+    return state, {"outer": outer}, float(nu), "WV", float(beta_wrong)
 
 
 def _fixture_id(seed: int, base: int, *, dtype=np.float64):
@@ -135,14 +144,14 @@ def _fixture_id(seed: int, base: int, *, dtype=np.float64):
         "mu": dtype(nu),
         "nu": dtype(nu),
     }
-    return state, {"domain": np.ones(n, dtype=bool)}, float(nu), "ID"
+    return state, {"domain": np.ones(n, dtype=bool)}, float(nu), "ID", None
 
 
 def _fixture_mix(seed: int, base: int, *, dtype=np.float64):
     n = 64
     half = n // 2
     nu = 0.2
-    beta_wrong = 10.0  # r = ν/β = 0.02 < r_min=0.05 on outer
+    beta_wrong = _beta_wrong(seed, base, BETA_WRONG_MIX)
     lap_amp_outer = 0.04 + 0.02 * (((seed - base) % 4) / 3.0)
     u = np.ones((n, 2), dtype=dtype)
     u[:, 1] = 0.0
@@ -167,12 +176,12 @@ def _fixture_mix(seed: int, base: int, *, dtype=np.float64):
     }
     inner = np.zeros(n, dtype=bool)
     inner[:half] = True
-    return state, {"inner": inner, "outer": ~inner}, float(nu), "MIX"
+    return state, {"inner": inner, "outer": ~inner}, float(nu), "MIX", float(beta_wrong)
 
 
 def _fixture_leg(seed: int, base: int):
-    state, masks, nu, _ = _fixture_id(seed, base)
-    return state, masks, nu, "LEG"
+    state, masks, nu, _, _ = _fixture_id(seed, base)
+    return state, masks, nu, "LEG", None
 
 
 def _class_for_seed(seed: int, base: int) -> str:
@@ -183,26 +192,26 @@ def _class_for_seed(seed: int, base: int) -> str:
 def _run_case(seed: int, base: int) -> dict:
     cls = _class_for_seed(seed, base)
     if cls == "WV":
-        state, masks, nu, name = _fixture_wv(seed, base)
+        state, masks, nu, name, beta_wrong = _fixture_wv(seed, base)
         error_aware = False
         dtype = np.float64
     elif cls == "WV5":
-        state, masks, nu, name = _fixture_wv(
+        state, masks, nu, name, beta_wrong = _fixture_wv(
             seed, base, dtype=np.float32, noise_sig=1e-4
         )
         name = "WV5"
         error_aware = True
         dtype = np.float32
     elif cls == "ID":
-        state, masks, nu, name = _fixture_id(seed, base)
+        state, masks, nu, name, beta_wrong = _fixture_id(seed, base)
         error_aware = False
         dtype = np.float64
     elif cls == "MIX":
-        state, masks, nu, name = _fixture_mix(seed, base)
+        state, masks, nu, name, beta_wrong = _fixture_mix(seed, base)
         error_aware = False
         dtype = np.float64
     else:
-        state, masks, nu, name = _fixture_leg(seed, base)
+        state, masks, nu, name, beta_wrong = _fixture_leg(seed, base)
         error_aware = False
         dtype = np.float64
 
@@ -220,6 +229,8 @@ def _run_case(seed: int, base: int) -> dict:
         "seed": seed,
         "class": name,
         "nu": nu,
+        "beta_wrong": beta_wrong,
+        "r_nu_over_beta": (float(nu) / float(beta_wrong)) if beta_wrong else None,
         "n_leg": int(leg_m.sum()),
         "n_guard": int(g_m.sum()),
         "n_total": int(leg_m.size),
@@ -366,15 +377,19 @@ def main():
         .strip()
         or "unknown"
     )
-    primary_rows = [_run_case(s, 5501) for s in PRIMARY]
-    confirm_rows = [_run_case(s, 5561) for s in CONFIRM]
+    primary_rows = [_run_case(s, 11301) for s in PRIMARY]
+    confirm_rows = [_run_case(s, 11361) for s in CONFIRM]
     primary = _aggregate(primary_rows)
     confirm = _aggregate(confirm_rows)
     ship = primary["go_no_go"] == "SHIP" and confirm["go_no_go"] == "SHIP"
     metrics = {
         "code_sha": code_sha,
+        "amendment": "2-R",
         "r_min": R_MIN,
         "tau_eps": TAU_EPS,
+        "beta_wrong_wv": list(BETA_WRONG_WV),
+        "beta_wrong_mix": list(BETA_WRONG_MIX),
+        "eps_T_dtype_policy": "field_dtype_with_torch_f64_accumulator",
         "primary_seeds": [PRIMARY[0], PRIMARY[-1]],
         "confirmation_seeds": [CONFIRM[0], CONFIRM[-1]],
         "primary": {k: v for k, v in primary.items() if k != "rows"},
