@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, TypedDict, Union
 
-REPORT_SCHEMA_VERSION = "2.1"
+REPORT_SCHEMA_VERSION = "2.2"
 
 ScoringMetric = Literal["rms", "worst_point"]
 _SCORING_METRICS = ("rms", "worst_point")
@@ -300,6 +300,12 @@ class AuditReport(TypedDict, total=False):
     derivative_error: Dict[str, Any]
     eval_mask: Dict[str, Any]
     diagnostic_warnings: List[str]
+    # Additive 2.2 results architecture
+    profile: str
+    profile_version: str
+    layers: Dict[str, Any]
+    checks: List[Dict[str, Any]]
+    credibility_summary: str
 
 
 def report_json_schema() -> Dict[str, Any]:
@@ -437,6 +443,38 @@ def report_json_schema() -> Dict[str, Any]:
             "implied_parameter_name": {"type": "string"},
             "conformal_scale": number,
             "verdicts": {"type": "object"},
+            # Additive 2.2 results architecture
+            "profile": {"type": "string"},
+            "profile_version": {"type": "string"},
+            "layers": {
+                "type": "object",
+                "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                        "in_headline": {"type": "boolean"},
+                        "n_checks": {"type": "integer"},
+                    },
+                },
+            },
+            "checks": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "family": {"type": "string"},
+                        "name": {"type": "string"},
+                        "layer": {"type": "string"},
+                        "status": {"enum": ["ran", "skipped", "not_assessable"]},
+                        "verdict": {"type": "string"},
+                        "magnitude": {},
+                        "location": {},
+                        "reason": {"type": "string"},
+                        "profile_required": {"type": "boolean"},
+                    },
+                    "required": ["family", "name", "layer", "status"],
+                },
+            },
+            "credibility_summary": {"enum": ["no_issues", "issues_found"]},
         },
         "required": [
             "schema_version",
@@ -445,5 +483,8 @@ def report_json_schema() -> Dict[str, Any]:
             "per_key",
             "overall_admissibility_score",
             "overall_admissibility_level",
+            "profile",
+            "layers",
+            "checks",
         ],
     }

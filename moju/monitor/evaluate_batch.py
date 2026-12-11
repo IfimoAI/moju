@@ -534,6 +534,7 @@ def evaluate_batched(
             last_residual_dict=residuals,
             nonfinite_policy=nonfinite_policy,
             eval_mask_label=eval_mask_label,
+            profile=getattr(engine, "profile", None),
         )
         if return_residuals:
             report["residuals"] = residuals

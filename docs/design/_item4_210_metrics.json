@@ -1,0 +1,59 @@
+{
+  "code_sha": "1e7330d9fd9d2bbd8c3abf46fd5e317ce74a8851",
+  "primary": {
+    "pack": "A",
+    "criteria": {
+      "R1": {
+        "pass": true
+      },
+      "R2": {
+        "pass": true,
+        "schema_version": "2.2"
+      },
+      "R3": {
+        "pass": true
+      },
+      "R4": {
+        "pass": true
+      },
+      "R5": {
+        "pass": true,
+        "html_bytes": 1861,
+        "md_bytes": 978
+      }
+    },
+    "go_no_go": "SHIP",
+    "core_score": 0.8028979659790763,
+    "n_checks_core": 2,
+    "n_checks_full": 12
+  },
+  "confirmation": {
+    "pack": "B",
+    "criteria": {
+      "R1": {
+        "pass": true
+      },
+      "R2": {
+        "pass": true,
+        "schema_version": "2.2"
+      },
+      "R3": {
+        "pass": true
+      },
+      "R4": {
+        "pass": true
+      },
+      "R5": {
+        "pass": true,
+        "html_bytes": 1861,
+        "md_bytes": 978
+      }
+    },
+    "go_no_go": "SHIP",
+    "core_score": 0.8195494121393777,
+    "n_checks_core": 2,
+    "n_checks_full": 12
+  },
+  "go_no_go": "SHIP",
+  "elapsed_s": 2.670501708984375
+}
