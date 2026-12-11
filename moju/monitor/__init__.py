@@ -140,6 +140,10 @@ from moju.monitor.frame_acceleration import FrameAccelerationSpec
 from moju.monitor.oscillator import OscillatorSpec, stokes_wang_coefficients
 from moju.monitor.reference_registry import ReferenceRelationRegistry, check_reference
 from moju.monitor.force_field import BodySurface, ForceFieldSpec, evaluate_force_field
+from moju.monitor.statistical_convergence import (
+    StatisticalConvergenceSpec,
+    evaluate_statistical_convergence,
+)
 
 __all__ = [
     "audit_meta",
@@ -227,6 +231,8 @@ __all__ = [
     "BodySurface",
     "ForceFieldSpec",
     "evaluate_force_field",
+    "StatisticalConvergenceSpec",
+    "evaluate_statistical_convergence",
     "ReferenceRelationRegistry",
     "check_reference",
     "ConstitutiveCustomSpec",
