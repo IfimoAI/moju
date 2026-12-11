@@ -4,12 +4,47 @@ All notable changes to moju are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [2.10.0] - TBD
+## [2.10.0] - 2026-12-11
+
+### Added
+
+- Batched `evaluate` attaches side specs (Boundary / IC / Conservation / Frame /
+  ForceField / Oscillator / InterfaceEnergy) or raises; never silent omit.
+  Amendment **1-R**; seeds **11201–11260**; stacked \(\tau\) for FF2.
+  ([`docs/design/2.9.1-item1-results.md`](docs/design/2.9.1-item1-results.md);
+  tutorial [`docs/tutorials/batched-evaluate-side-specs.md`](docs/tutorials/batched-evaluate-side-specs.md)).
+- Opt-in **weakly-viscous** `implied_min_term_ratio` guard (default off).
+  Amendment **2-R**; seeds **11301–11420**; WV \(\beta\in\{1,2,5,10\}\).
+  ([`docs/design/2.9.1-item2-results.md`](docs/design/2.9.1-item2-results.md);
+  tutorial [`docs/tutorials/weakly-viscous-guard.md`](docs/tutorials/weakly-viscous-guard.md)).
+- Opt-in `OscillatorSpec.method="projection"` (default remains `"ls"`).
+  Provenance re-run on committed `8c3fb6a`; seeds **5901–5960**; \(N=3072\).
+  ([`docs/design/2.9.1-item3-results.md`](docs/design/2.9.1-item3-results.md)).
+- Schema **2.2** results layers, profiles, and report card (additive; core
+  default parity). Provenance re-run on committed feature; packs A/B.
+  ([`docs/design/2.10.0-item4-results.md`](docs/design/2.10.0-item4-results.md);
+  tutorial [`docs/tutorials/results-report-card.md`](docs/tutorials/results-report-card.md)).
+- Opt-in **`InterfaceEnergySpec`**: default `scale="structural"`; physical
+  \(F_{\mathrm{fluid}}\) required (no artificial added mass). Amendment **7-S**;
+  seeds **9001–9900** / **10001–10900**.
+  ([`docs/design/2.10.0-item7-results.md`](docs/design/2.10.0-item7-results.md);
+  tutorial [`docs/tutorials/interface-energy.md`](docs/tutorials/interface-energy.md)).
+
+### Dropped (evaluated, not shipped)
+
+- **`StatisticalConvergenceSpec`** under amendment **5-R** (STAT0 Settled fails
+  honest zero-mean fixtures):
+  [`docs/design/2.10.0-item5-results.md`](docs/design/2.10.0-item5-results.md).
+- **`gci()` Celik 2008** under amendment **6-R** (half-digit \(e_{\mathrm{ext}}\)
+  miss on \(p<1\) column; NPARC independent check passed):
+  [`docs/design/2.10.0-item6-results.md`](docs/design/2.10.0-item6-results.md).
 
 ### Notes
 
 - Provenance retrospective for 2.8.0 / 2.9.0 gated decisions:
   [`docs/validation/provenance-2.8-2.9.md`](docs/validation/provenance-2.8-2.9.md).
+- Defaults unchanged when new opt-in specs / constants are unused.
+- No separate 2.9.1 release; Items 1–3 ship in 2.10.0.
 
 ## [2.9.0] - 2026-12-10
 
