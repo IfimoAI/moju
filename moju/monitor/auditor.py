@@ -4301,6 +4301,11 @@ def evaluate(
     Path B / ``fill_law_fd`` is loop-only. With ``regions`` and/or opt-in scoring,
     batching is required unless ``evaluate_debug_loop=True`` (no silent fallback).
 
+    Opt-in side specs (``BoundarySpec``, ``InitialConditionSpec``, ``ConservationSpec``,
+    ``FrameAccelerationSpec``, ``ForceFieldSpec``, ``OscillatorSpec``) are applied on the
+    batched path via the same host attach helpers as :meth:`ResidualEngine._compute_entry`
+    (2.9.1). They are never silently omitted; unsupported combinations raise ``ValueError``.
+
     ``state_refs``, when given, must have the same length as ``candidates``. Further keywords are
     forwarded to :meth:`ResidualEngine._compute_entry` (``law_scale_mode``, ``state_units``,
     ``implied_metric`` / ``implied_percentile`` / ``implied_noise_normalization``, ``regions``,
