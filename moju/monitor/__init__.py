@@ -140,6 +140,7 @@ from moju.monitor.frame_acceleration import FrameAccelerationSpec
 from moju.monitor.oscillator import OscillatorSpec, stokes_wang_coefficients
 from moju.monitor.reference_registry import ReferenceRelationRegistry, check_reference
 from moju.monitor.force_field import BodySurface, ForceFieldSpec, evaluate_force_field
+from moju.monitor.gci import CELIK_2008_TABLE1, DEFAULT_FS, gci, representative_h
 
 __all__ = [
     "audit_meta",
@@ -227,6 +228,10 @@ __all__ = [
     "BodySurface",
     "ForceFieldSpec",
     "evaluate_force_field",
+    "gci",
+    "representative_h",
+    "DEFAULT_FS",
+    "CELIK_2008_TABLE1",
     "ReferenceRelationRegistry",
     "check_reference",
     "ConstitutiveCustomSpec",
