@@ -47,6 +47,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
+import jax
 import jax.numpy as jnp
 
 from moju.piratio.laws import Laws
@@ -173,6 +174,14 @@ def _min_term_ratio_eps(constants: Dict[str, Any]) -> float:
     )
 
 
+def _host_float_or_traced(x: Any) -> Any:
+    """Match pre-cf72b63 ``float(...)`` when concrete; keep tracers intact."""
+    try:
+        return float(x)
+    except (TypeError, ValueError, jax.errors.ConcretizationTypeError):
+        return x
+
+
 def _resolve_declared_nu_star(
     state: Dict[str, Any],
     constants: Dict[str, Any],
@@ -185,16 +194,30 @@ def _resolve_declared_nu_star(
     """
     Declared viscosity coefficient matching the LSQ basis units.
 
-    Prefer kinematic ``nu``; else ``mu / (rho U L)``; else ``1/re``; else ``1.0``
-    (basis already nondimensional / scaled with the law).
+    Precedence (unchanged from pre-cf72b63 semantics):
 
-    Returns a scalar ``jnp`` array (tracer-safe under batched ``evaluate``).
+    1. kinematic ``nu`` if present;
+    2. ``mu / (rho U L)`` when all four are present **and** ``ρUL ≠ 0``;
+    3. ``1/re`` when ``re`` is present **and** ``re ≠ 0``;
+    4. ``1.0``.
+
+    When ``μ,ρ,U,L`` are present but ``ρUL = 0``, fall through to (3)/(4)
+    (do not short-circuit to 1.0). Presence checks use Python ``None``; magnitude
+    checks use nested ``jnp.where`` (tracer-safe under batched ``evaluate``).
+
+    Concrete returns are Python ``float`` (IEEE binary64) — same as the former
+    host ``float(...)`` conversion under the default JAX config. Under tracers /
+    jit with default ``jax_enable_x64=False``, the intermediate array dtype is
+    float32; callers that need binary64 arrays should enable x64.
     """
+    one = jnp.asarray(1.0)
+
     nu = _val(state, constants, law_sm, "nu")
     if nu is None:
         nu = _state_or_const(state, constants, "nu")
     if nu is not None:
-        return jnp.asarray(nu).reshape(())
+        return _host_float_or_traced(jnp.asarray(nu).reshape(()))
+
     mu = _val(state, constants, law_sm, "mu")
     if mu is None:
         mu = _state_or_const(state, constants, "mu")
@@ -208,17 +231,24 @@ def _resolve_declared_nu_star(
             U = U2
         if L is None:
             L = L2
-    if mu is not None and rho is not None and U is not None and L is not None:
-        den = (jnp.asarray(rho) * jnp.asarray(U) * jnp.asarray(L)).reshape(())
-        mu_a = jnp.asarray(mu).reshape(())
-        return jnp.where(jnp.abs(den) > 0.0, mu_a / den, jnp.asarray(1.0, dtype=mu_a.dtype))
+
     re = _val(state, constants, law_sm, "re")
     if re is None:
         re = _state_or_const(state, constants, "re")
+    # 1/Re if Re present and nonzero, else 1.0 (shared fall-through).
     if re is not None:
         re_a = jnp.asarray(re).reshape(())
-        return jnp.where(jnp.abs(re_a) > 0.0, 1.0 / re_a, jnp.asarray(1.0, dtype=re_a.dtype))
-    return jnp.asarray(1.0)
+        from_re = jnp.where(jnp.abs(re_a) > 0.0, one / re_a, one)
+    else:
+        from_re = one
+
+    if mu is not None and rho is not None and U is not None and L is not None:
+        den = (jnp.asarray(rho) * jnp.asarray(U) * jnp.asarray(L)).reshape(())
+        mu_a = jnp.asarray(mu).reshape(())
+        # Nested where: μ/(ρUL) when den≠0, else Re fall-through (or 1.0).
+        return _host_float_or_traced(jnp.where(jnp.abs(den) > 0.0, mu_a / den, from_re))
+
+    return _host_float_or_traced(from_re)
 
 
 def _resolve_ref_UL(
