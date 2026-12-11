@@ -1,5 +1,5 @@
 {
-  "code_sha": "15c6d7eff23d7ded3cbdda1886d3975aa882b73b",
+  "code_sha": "1e7330d9fd9d2bbd8c3abf46fd5e317ce74a8851",
   "primary": {
     "pack": "A",
     "criteria": {
@@ -55,5 +55,5 @@
     "n_checks_full": 12
   },
   "go_no_go": "SHIP",
-  "elapsed_s": 2.0566928386688232
+  "elapsed_s": 2.670501708984375
 }
