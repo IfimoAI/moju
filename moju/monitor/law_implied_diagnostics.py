@@ -181,18 +181,20 @@ def _resolve_declared_nu_star(
     rho: Any = None,
     U: Any = None,
     L: Any = None,
-) -> float:
+) -> Any:
     """
     Declared viscosity coefficient matching the LSQ basis units.
 
     Prefer kinematic ``nu``; else ``mu / (rho U L)``; else ``1/re``; else ``1.0``
     (basis already nondimensional / scaled with the law).
+
+    Returns a scalar ``jnp`` array (tracer-safe under batched ``evaluate``).
     """
     nu = _val(state, constants, law_sm, "nu")
     if nu is None:
         nu = _state_or_const(state, constants, "nu")
     if nu is not None:
-        return float(jnp.asarray(nu).reshape(()).astype(float))
+        return jnp.asarray(nu).reshape(())
     mu = _val(state, constants, law_sm, "mu")
     if mu is None:
         mu = _state_or_const(state, constants, "mu")
@@ -207,17 +209,16 @@ def _resolve_declared_nu_star(
         if L is None:
             L = L2
     if mu is not None and rho is not None and U is not None and L is not None:
-        den = float(jnp.asarray(rho) * jnp.asarray(U) * jnp.asarray(L))
-        if abs(den) > 0.0:
-            return float(jnp.asarray(mu)) / den
+        den = (jnp.asarray(rho) * jnp.asarray(U) * jnp.asarray(L)).reshape(())
+        mu_a = jnp.asarray(mu).reshape(())
+        return jnp.where(jnp.abs(den) > 0.0, mu_a / den, jnp.asarray(1.0, dtype=mu_a.dtype))
     re = _val(state, constants, law_sm, "re")
     if re is None:
         re = _state_or_const(state, constants, "re")
     if re is not None:
-        re_f = float(jnp.asarray(re).reshape(()).astype(float))
-        if abs(re_f) > 0.0:
-            return 1.0 / re_f
-    return 1.0
+        re_a = jnp.asarray(re).reshape(())
+        return jnp.where(jnp.abs(re_a) > 0.0, 1.0 / re_a, jnp.asarray(1.0, dtype=re_a.dtype))
+    return jnp.asarray(1.0)
 
 
 def _resolve_ref_UL(
@@ -281,7 +282,7 @@ def _apply_viscosity_conditioning(
     min_count: int,
     min_term_ratio: Optional[float] = None,
     min_term_ratio_eps: float = DEFAULT_IMPLIED_MIN_TERM_RATIO_EPS,
-    nu_star: float = 1.0,
+    nu_star: Any = 1.0,
     error_aware: bool = False,
     basis_half_width: Any = None,
     balance_half_widths: Optional[Sequence[Any]] = None,
@@ -429,7 +430,8 @@ def _apply_viscosity_conditioning(
     if min_term_ratio is not None:
         meta["implied_min_term_ratio"] = float(min_term_ratio)
         meta["implied_min_term_ratio_eps"] = float(min_term_ratio_eps)
-        meta["declared_nu_star"] = float(nu_star)
+        # Keep declared ν★ as an array under batched evaluate (no host float()).
+        meta["declared_nu_star"] = jnp.asarray(nu_star).reshape(())
         meta["basis_term_ratio"] = basis_ratio
         meta["min_term_ratio_guard"] = True
         meta["min_term_ratio_error_aware"] = bool(error_aware)
