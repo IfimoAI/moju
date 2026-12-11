@@ -16,6 +16,8 @@ import numpy as np
 TAU_E = 0.05
 EPS_E = 1e-12
 N_BLOCKS = 8
+SCALE_REGISTERED = "registered"
+SCALE_STRUCTURAL = "structural"
 
 
 @dataclass
@@ -30,6 +32,11 @@ class InterfaceEnergySpec:
         added-mass contributions ``m_a · ÿ*`` used inside some loosely coupled
         FSI schemes; those belong to the numerical solver, not the physical
         interface force.
+    scale :
+        ``"registered"`` — \(E_{\mathrm{scale}}=\max(\mathrm{RMS}(|F\dot y|)\cdot|W|,
+        \tfrac12 k\,\mathrm{RMS}(y)^2,\varepsilon_E)\) (plan definition).
+        ``"structural"`` — same formula with \(F\) replaced by the structural
+        force \(m\ddot y+c\dot y+ky\) (more robust if \(F\) is contaminated).
     """
 
     y: Any
@@ -40,6 +47,7 @@ class InterfaceEnergySpec:
     dt: Optional[float] = None
     t_range: Optional[Tuple[float, float]] = None
     tau_E: float = TAU_E
+    scale: str = SCALE_REGISTERED
     name: str = "interface_energy"
 
 
@@ -65,6 +73,33 @@ def _window_slice(
     return i0, i1
 
 
+def _E_scale(
+    y: np.ndarray,
+    F: np.ndarray,
+    dt: float,
+    m: float,
+    c: float,
+    k: float,
+    scale: str,
+) -> float:
+    ydot = _deriv(y, dt)
+    T = abs(dt * (y.size - 1))
+    mode = str(scale or SCALE_REGISTERED).lower()
+    if mode == SCALE_STRUCTURAL:
+        yddot = _deriv(ydot, dt)
+        F_ref = m * yddot + c * ydot + k * y
+    elif mode == SCALE_REGISTERED:
+        F_ref = F
+    else:
+        raise ValueError(f"InterfaceEnergySpec.scale must be '{SCALE_REGISTERED}' or '{SCALE_STRUCTURAL}', got {scale!r}")
+    power = np.abs(F_ref * ydot)
+    return max(
+        float(np.sqrt(np.mean(power**2)) * T),
+        0.5 * float(k) * float(np.mean(y**2)),
+        EPS_E,
+    )
+
+
 def _R_on_window(
     y: np.ndarray,
     F: np.ndarray,
@@ -72,23 +107,14 @@ def _R_on_window(
     m: float,
     c: float,
     k: float,
+    scale: str = SCALE_REGISTERED,
 ) -> Tuple[float, float, float]:
     ydot = _deriv(y, dt)
-    yddot = _deriv(ydot, dt)
     W_fluid = _trapz(F * ydot, dt)
     E = 0.5 * m * ydot**2 + 0.5 * k * y**2
     damp = _trapz(c * ydot**2, dt)
     delta_E = float(E[-1] - E[0] + damp)
-    # Structural mechanical power from (y, m, c, k). Equivalent to the plan's
-    # RMS(|Fẏ|)·|W| when F is the physical force; using kinematics prevents a
-    # contaminated F (e.g. artificial added mass) from inflating the denominator.
-    F_struct = m * yddot + c * ydot + k * y
-    power = np.abs(F_struct * ydot)
-    E_scale = max(
-        float(np.sqrt(np.mean(power**2)) * abs(dt * (y.size - 1))),
-        0.5 * float(k) * float(np.mean(y**2)),
-        EPS_E,
-    )
+    E_scale = _E_scale(y, F, dt, m, c, k, scale)
     R = abs(W_fluid - delta_E) / E_scale
     return float(R), float(W_fluid), float(E_scale)
 
@@ -105,6 +131,7 @@ def evaluate_interface_energy(
             dtype=float,
         ).reshape(-1)
         dt = float(spec.dt or state.get("ht") or state.get("dt") or 1.0)
+        scale = str(getattr(spec, "scale", SCALE_REGISTERED) or SCALE_REGISTERED)
         i0, i1 = _window_slice(y.size, dt, spec.t_range)
         if i1 - i0 < 32:
             rows.append(
@@ -113,11 +140,11 @@ def evaluate_interface_energy(
                     "verdict": "Not assessable",
                     "reason": "window_too_short",
                     "R": float("nan"),
+                    "scale": scale,
                 }
             )
             continue
         yw, Fw = y[i0:i1], F[i0:i1]
-        # Block Rs for uncertainty
         K = min(N_BLOCKS, max(2, (i1 - i0) // 32))
         bl = (i1 - i0) // K
         Rs = []
@@ -126,9 +153,13 @@ def evaluate_interface_energy(
             b = (k + 1) * bl if k < K - 1 else (i1 - i0)
             if b - a < 8:
                 continue
-            Rk, _, _ = _R_on_window(yw[a:b], Fw[a:b], dt, float(spec.m), float(spec.c), float(spec.k))
+            Rk, _, _ = _R_on_window(
+                yw[a:b], Fw[a:b], dt, float(spec.m), float(spec.c), float(spec.k), scale
+            )
             Rs.append(Rk)
-        R, Wf, Esc = _R_on_window(yw, Fw, dt, float(spec.m), float(spec.c), float(spec.k))
+        R, Wf, Esc = _R_on_window(
+            yw, Fw, dt, float(spec.m), float(spec.c), float(spec.k), scale
+        )
         if len(Rs) >= 2:
             from scipy.stats import t as student_t
 
@@ -154,7 +185,7 @@ def evaluate_interface_energy(
                 "E_scale": Esc,
                 "tau_E": tau,
                 "K": len(Rs),
-                # Documentation flag for AAM users
+                "scale": scale,
                 "F_fluid_requirement": "physical_force_without_artificial_added_mass",
             }
         )
@@ -182,6 +213,8 @@ def attach_interface_energy(
 __all__ = [
     "InterfaceEnergySpec",
     "TAU_E",
+    "SCALE_REGISTERED",
+    "SCALE_STRUCTURAL",
     "evaluate_interface_energy",
     "attach_interface_energy",
 ]
