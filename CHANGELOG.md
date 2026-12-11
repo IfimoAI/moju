@@ -41,8 +41,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- Declared \(\nu_\star\) resolution under batched `evaluate` no longer calls host
-  `float()` on tracers (keeps default NI / batched parity with Item 2 merged).
+- Declared \(\nu_\star\) resolution under batched `evaluate` is tracer-safe and
+  restores pre-integration precedence: \(\nu\), then \(\mu/(\rho U L)\) if
+  \(\rho U L\neq 0\), then \(1/\mathrm{Re}\) if \(\mathrm{Re}\neq 0\), else
+  \(1.0\) (nested `jnp.where`; no short-circuit to \(1.0\) when \(\rho U L=0\)).
 
 ### Notes
 
