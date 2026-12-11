@@ -31,6 +31,14 @@ def test_nu_given_eager():
     assert out == pytest.approx(0.03)
 
 
+def test_pointwise_nu_array_kept():
+    """Burgers-style (N,) declared fields must not force reshape(())."""
+    nu = jnp.full((4,), 0.01)
+    out = _resolve({"nu": nu, "re": jnp.full((4,), 100.0)})
+    assert jnp.asarray(out).shape == (4,)
+    assert jnp.allclose(out, 0.01)
+
+
 def test_mu_over_rho_ul_valid_eager():
     out = _resolve({"mu": 0.2, "rho": 2.0, "U": 0.5, "L": 4.0, "re": 999.0})
     # 0.2 / (2*0.5*4) = 0.05; Re must not win when den≠0

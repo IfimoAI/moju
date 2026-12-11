@@ -175,11 +175,19 @@ def _min_term_ratio_eps(constants: Dict[str, Any]) -> float:
 
 
 def _host_float_or_traced(x: Any) -> Any:
-    """Match pre-cf72b63 ``float(...)`` when concrete; keep tracers intact."""
+    """Match pre-cf72b63 ``float(...)`` when concrete scalar; keep arrays/tracers."""
     try:
         return float(x)
     except (TypeError, ValueError, jax.errors.ConcretizationTypeError):
         return x
+
+
+def _as_declared_coeff(x: Any) -> Any:
+    """Scalar → ``()``; pointwise declared fields keep their shape."""
+    a = jnp.asarray(x)
+    if a.size == 1:
+        return a.reshape(())
+    return a
 
 
 def _resolve_declared_nu_star(
@@ -205,10 +213,10 @@ def _resolve_declared_nu_star(
     (do not short-circuit to 1.0). Presence checks use Python ``None``; magnitude
     checks use nested ``jnp.where`` (tracer-safe under batched ``evaluate``).
 
-    Concrete returns are Python ``float`` (IEEE binary64) — same as the former
-    host ``float(...)`` conversion under the default JAX config. Under tracers /
-    jit with default ``jax_enable_x64=False``, the intermediate array dtype is
-    float32; callers that need binary64 arrays should enable x64.
+    Scalar concrete returns are Python ``float`` (IEEE binary64) — same as the
+    former host ``float(...)`` conversion. Pointwise declared fields (e.g. ``nu``
+    shaped ``(N,)``) stay arrays. Under tracers / jit with default
+    ``jax_enable_x64=False``, array dtype is float32.
     """
     one = jnp.asarray(1.0)
 
@@ -216,7 +224,7 @@ def _resolve_declared_nu_star(
     if nu is None:
         nu = _state_or_const(state, constants, "nu")
     if nu is not None:
-        return _host_float_or_traced(jnp.asarray(nu).reshape(()))
+        return _host_float_or_traced(_as_declared_coeff(nu))
 
     mu = _val(state, constants, law_sm, "mu")
     if mu is None:
@@ -237,14 +245,16 @@ def _resolve_declared_nu_star(
         re = _state_or_const(state, constants, "re")
     # 1/Re if Re present and nonzero, else 1.0 (shared fall-through).
     if re is not None:
-        re_a = jnp.asarray(re).reshape(())
+        re_a = _as_declared_coeff(re)
         from_re = jnp.where(jnp.abs(re_a) > 0.0, one / re_a, one)
     else:
         from_re = one
 
     if mu is not None and rho is not None and U is not None and L is not None:
-        den = (jnp.asarray(rho) * jnp.asarray(U) * jnp.asarray(L)).reshape(())
-        mu_a = jnp.asarray(mu).reshape(())
+        den = _as_declared_coeff(
+            jnp.asarray(rho) * jnp.asarray(U) * jnp.asarray(L)
+        )
+        mu_a = _as_declared_coeff(mu)
         # Nested where: μ/(ρUL) when den≠0, else Re fall-through (or 1.0).
         return _host_float_or_traced(jnp.where(jnp.abs(den) > 0.0, mu_a / den, from_re))
 
@@ -460,8 +470,8 @@ def _apply_viscosity_conditioning(
     if min_term_ratio is not None:
         meta["implied_min_term_ratio"] = float(min_term_ratio)
         meta["implied_min_term_ratio_eps"] = float(min_term_ratio_eps)
-        # Keep declared ν★ as an array under batched evaluate (no host float()).
-        meta["declared_nu_star"] = jnp.asarray(nu_star).reshape(())
+        # Keep declared ν★ as array/scalar under batched evaluate (no host float()).
+        meta["declared_nu_star"] = _as_declared_coeff(nu_star)
         meta["basis_term_ratio"] = basis_ratio
         meta["min_term_ratio_guard"] = True
         meta["min_term_ratio_error_aware"] = bool(error_aware)
