@@ -123,6 +123,8 @@ from moju.monitor.tiers import (
     tier_rank,
 )
 from moju.monitor.report_html import write_audit_html, write_model_card_snippet
+from moju.monitor.report_card import write_report_card
+from moju.monitor.profiles import PROFILE_CHECK_SETS, PROFILE_STAMP, resolve_profile
 from moju.monitor.types import (
     REPORT_SCHEMA_VERSION,
     AuditReport,
@@ -217,6 +219,10 @@ __all__ = [
     "REPORT_SCHEMA_VERSION",
     "write_audit_html",
     "write_model_card_snippet",
+    "write_report_card",
+    "PROFILE_CHECK_SETS",
+    "PROFILE_STAMP",
+    "resolve_profile",
     "AuditReport",
     "BoundCheck",
     "BoundarySpec",

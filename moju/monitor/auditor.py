@@ -1136,6 +1136,7 @@ def audit(
     region_min_points: Optional[int] = None,
     nonfinite_policy: Optional[str] = None,
     eval_mask_label: Optional[str] = None,
+    profile: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Physics admissibility from logged **R_eff** (field ``rms``) and scales.
@@ -1168,12 +1169,15 @@ def audit(
     ``tier_definition`` (:data:`moju.monitor.tiers.TIER_DEFINITION`).
     """
     if not log:
-        return {
+        empty = {
             **_report_header(),
             "per_key": {},
             "overall_admissibility_score": 0.0,
             "overall_admissibility_level": "Non-Admissible",
         }
+        from moju.monitor.results_layers import attach_results_architecture
+
+        return attach_results_architecture(empty, profile=profile)
     if any(
         v is not None
         for v in (implied_metric, implied_percentile, implied_noise_normalization)
@@ -1440,6 +1444,10 @@ def audit(
             for k, row in (report.get("per_key") or {}).items():
                 if isinstance(row, dict) and row.get("admissibility_level") == "Incomplete":
                     adm_map[k] = None
+
+    from moju.monitor.results_layers import attach_results_architecture
+
+    attach_results_architecture(report, profile=profile)
 
     if export_dir:
         import zipfile
@@ -2545,6 +2553,7 @@ class ResidualEngine:
         implied_conformal: bool = True,
         implied_eiv_gate: bool = True,
         implied_eiv_deattenuate: bool = True,
+        profile: Optional[str] = None,
     ):
         law_implied_enabled = bool(law_implied_audits)
         implied_err_enabled = bool(implied_error_estimates)
@@ -2594,6 +2603,7 @@ class ResidualEngine:
         self.frame_acceleration = frame_acceleration
         self.oscillator_specs = list(oscillator_specs or [])
         self.force_field_specs = list(force_field_specs or [])
+        self.profile = profile
         self.implied_identifiability = str(implied_identifiability or "legacy").strip().lower()
         self.implied_patch = dict(implied_patch) if implied_patch else None
         self.implied_noise_estimate = str(implied_noise_estimate or "spectral_tail").strip().lower()
@@ -4414,6 +4424,7 @@ def evaluate(
             last_residual_dict=residuals if return_residuals else residuals,
             nonfinite_policy=nonfinite_policy,
             eval_mask_label=eval_mask_label,
+            profile=getattr(engine, "profile", None),
         )
         if return_residuals:
             report["residuals"] = residuals
