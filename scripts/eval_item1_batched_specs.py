@@ -29,8 +29,9 @@ OUT = ROOT / "docs" / "design"
 FIG = OUT / "figures_2.9.1"
 FIG.mkdir(parents=True, exist_ok=True)
 
-PRIMARY = list(range(5101, 5131))
-CONFIRM = list(range(5131, 5161))
+# Amendment 1-R: never-used seeds (retired 5101–5160).
+PRIMARY = list(range(11201, 11231))
+CONFIRM = list(range(11231, 11261))
 TOL = 1e-10
 
 
@@ -293,11 +294,16 @@ def run_set(name: str, seeds: list[int], base: int) -> dict:
 
 def main() -> None:
     t0 = time.time()
-    primary = run_set("primary", PRIMARY, 5101)
-    confirm = run_set("confirmation", CONFIRM, 5131)
+    import subprocess
+
+    code_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
+    primary = run_set("primary", PRIMARY, 11201)
+    confirm = run_set("confirmation", CONFIRM, 11231)
     hold = bool(primary["pass"] and confirm["pass"])
     metrics = {
         "item": 1,
+        "amendment": "1-R",
+        "code_sha": code_sha,
         "go_no_go": "SHIP" if hold else "DROP",
         "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0)),
         "finished": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -305,6 +311,7 @@ def main() -> None:
         "confirmation": confirm,
         "tol": TOL,
         "seeds": {"primary": PRIMARY, "confirmation": CONFIRM},
+        "tau_form_ff2": "stacked",
     }
     (OUT / "_item1_291_metrics.json").write_text(json.dumps(metrics, indent=2, default=str))
 
