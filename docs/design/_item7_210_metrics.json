@@ -1,95 +1,280 @@
 {
-  "code_sha": "de2597e1bc3c766c378d3dc68e5b423cf7807cd7",
+  "code_sha": "e29143635a74d9f5a648213867d3b3beaa14a6a6",
+  "plan_sha": "430431a",
+  "amendment": "7-N",
   "tau_E": 0.05,
-  "primary": {
-    "criteria": {
-      "E1": {
-        "pass": true,
-        "detection_rate": 1.0,
-        "n": 9
-      },
-      "E2": {
-        "pass": true,
-        "far": 0.0,
-        "n_total": 150,
-        "n_per_class": {
-          "FD": 38,
-          "FORCED": 38,
-          "ZD": 37,
-          "NOISE": 37
+  "started_utc": "2026-12-11T15:02:02.341895+00:00",
+  "finished_utc": "2026-12-11T15:02:06.092264+00:00",
+  "elapsed_s": 3.7638349533081055,
+  "seeds": {
+    "primary": "7001\u20137900",
+    "confirmation": "8001\u20138900",
+    "bases": [
+      7001,
+      8001
+    ]
+  },
+  "registered": {
+    "primary": {
+      "criteria": {
+        "E1": {
+          "n": 60,
+          "detection_rate": 1.0,
+          "cp95_lower": 0.9512970866899025,
+          "pass": true
+        },
+        "E2": {
+          "pass": true,
+          "per_class": {
+            "FD": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "FORCED": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "ZD": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "NOISE": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            }
+          }
+        },
+        "E3": {
+          "n": 150,
+          "pass_rate": 1.0,
+          "cp95_lower": 0.9802265618354915,
+          "pass": true
+        },
+        "E4": {
+          "pass": true
+        },
+        "E5": {
+          "n": 150,
+          "aam_flag_rate": 0.0,
+          "aam_flag_cp95_lower": 0.0,
+          "phys_pass_rate": 1.0,
+          "phys_pass_cp95_lower": 0.9802265618354915,
+          "pass": false
         }
       },
-      "E3": {
-        "pass": true,
-        "pass_rate": 1.0,
-        "n": 22
-      },
-      "E4": {
-        "pass": true
-      },
-      "E5": {
-        "pass": true,
-        "aam_flag_rate": 1.0,
-        "phys_pass_rate": 1.0,
-        "n": 21
-      }
+      "go_no_go": "DROP",
+      "scale": "registered",
+      "base": 7001
     },
-    "go_no_go": "SHIP",
-    "counts": {
-      "FD": 22,
-      "FORCED": 22,
-      "ZD": 22,
-      "INJ": 21,
-      "NOISE": 21,
-      "AAM": 21,
-      "PARITY": 21
-    }
-  },
-  "confirmation": {
-    "criteria": {
-      "E1": {
-        "pass": true,
-        "detection_rate": 1.0,
-        "n": 9
-      },
-      "E2": {
-        "pass": true,
-        "far": 0.0,
-        "n_total": 150,
-        "n_per_class": {
-          "FD": 38,
-          "FORCED": 38,
-          "ZD": 37,
-          "NOISE": 37
+    "confirmation": {
+      "criteria": {
+        "E1": {
+          "n": 60,
+          "detection_rate": 1.0,
+          "cp95_lower": 0.9512970866899025,
+          "pass": true
+        },
+        "E2": {
+          "pass": true,
+          "per_class": {
+            "FD": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "FORCED": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "ZD": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "NOISE": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            }
+          }
+        },
+        "E3": {
+          "n": 150,
+          "pass_rate": 1.0,
+          "cp95_lower": 0.9802265618354915,
+          "pass": true
+        },
+        "E4": {
+          "pass": true
+        },
+        "E5": {
+          "n": 150,
+          "aam_flag_rate": 0.0,
+          "aam_flag_cp95_lower": 0.0,
+          "phys_pass_rate": 1.0,
+          "phys_pass_cp95_lower": 0.9802265618354915,
+          "pass": false
         }
       },
-      "E3": {
-        "pass": true,
-        "pass_rate": 1.0,
-        "n": 22
-      },
-      "E4": {
-        "pass": true
-      },
-      "E5": {
-        "pass": true,
-        "aam_flag_rate": 1.0,
-        "phys_pass_rate": 1.0,
-        "n": 21
-      }
+      "go_no_go": "DROP",
+      "scale": "registered",
+      "base": 8001
     },
-    "go_no_go": "SHIP",
-    "counts": {
-      "FD": 22,
-      "FORCED": 22,
-      "ZD": 22,
-      "INJ": 21,
-      "NOISE": 21,
-      "AAM": 21,
-      "PARITY": 21
-    }
+    "go_no_go": "DROP"
   },
-  "go_no_go": "SHIP",
-  "elapsed_s": 1.0844500064849854,
-  "note": "E2 FAR: 150 pooled consistent FD/FORCED/ZD/NOISE trials per set (rotate); E_scale=structural power"
+  "structural": {
+    "primary": {
+      "criteria": {
+        "E1": {
+          "n": 60,
+          "detection_rate": 1.0,
+          "cp95_lower": 0.9512970866899025,
+          "pass": true
+        },
+        "E2": {
+          "pass": true,
+          "per_class": {
+            "FD": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "FORCED": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "ZD": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "NOISE": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            }
+          }
+        },
+        "E3": {
+          "n": 150,
+          "pass_rate": 1.0,
+          "cp95_lower": 0.9802265618354915,
+          "pass": true
+        },
+        "E4": {
+          "pass": true
+        },
+        "E5": {
+          "n": 150,
+          "aam_flag_rate": 1.0,
+          "aam_flag_cp95_lower": 0.9802265618354915,
+          "phys_pass_rate": 1.0,
+          "phys_pass_cp95_lower": 0.9802265618354915,
+          "pass": true
+        }
+      },
+      "go_no_go": "SHIP",
+      "scale": "structural",
+      "base": 7001
+    },
+    "confirmation": {
+      "criteria": {
+        "E1": {
+          "n": 60,
+          "detection_rate": 1.0,
+          "cp95_lower": 0.9512970866899025,
+          "pass": true
+        },
+        "E2": {
+          "pass": true,
+          "per_class": {
+            "FD": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "FORCED": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "ZD": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            },
+            "NOISE": {
+              "n": 150,
+              "flags": 0,
+              "far": 0.0,
+              "cp95_upper": 0.01977343816450844,
+              "pass": true
+            }
+          }
+        },
+        "E3": {
+          "n": 150,
+          "pass_rate": 1.0,
+          "cp95_lower": 0.9802265618354915,
+          "pass": true
+        },
+        "E4": {
+          "pass": true
+        },
+        "E5": {
+          "n": 150,
+          "aam_flag_rate": 1.0,
+          "aam_flag_cp95_lower": 0.9802265618354915,
+          "phys_pass_rate": 1.0,
+          "phys_pass_cp95_lower": 0.9802265618354915,
+          "pass": true
+        }
+      },
+      "go_no_go": "SHIP",
+      "scale": "structural",
+      "base": 8001
+    },
+    "go_no_go": "SHIP"
+  },
+  "decision": {
+    "status": "STOP_FOR_APPROVAL",
+    "default_scale": null,
+    "note": "registered fails only E5 (contaminated F inflates denominator); structural passes all \u2014 awaiting approval to make structural the default"
+  }
 }

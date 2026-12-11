@@ -22,7 +22,7 @@ SCALE_STRUCTURAL = "structural"
 
 @dataclass
 class InterfaceEnergySpec:
-    """
+    r"""
     Interface energy residual between fluid work and structural energy change.
 
     Parameters
