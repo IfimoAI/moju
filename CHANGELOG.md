@@ -4,6 +4,29 @@ All notable changes to moju are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2.10.1] - 2026-12-13
+
+### Added
+
+- Trusted Publishing workflow for PyPI/TestPyPI (OIDC; no API-token secret in
+  the automated path) and [`docs/release-process.md`](docs/release-process.md).
+- README table covering every optional install extra, with a drift test that
+  fails if `pyproject.toml` extras are missing from the table.
+- Homepage and Documentation project URLs (`https://ifimolab.com/moju`);
+  Python classifiers aligned with the CI matrix (3.10–3.13); inventory of
+  experimental APIs in [`docs/experimental-features.md`](docs/experimental-features.md).
+- Contributor Covenant 2.1 (`CODE_OF_CONDUCT.md`), GitHub issue templates, and a
+  short “how to add a governing law” section in `CONTRIBUTING.md`.
+- [`docs/related-tools.md`](docs/related-tools.md) note on PDECheck and how Moju
+  differs (factual; no performance claims).
+
+### Notes
+
+- Documentation, release infrastructure, and community files only. Audit
+  behaviour is unchanged from 2.10.0.
+- Phase-3 regression:
+  [`docs/design/2.10.1-phase3-regression.md`](docs/design/2.10.1-phase3-regression.md).
+
 ## [2.10.0] - 2026-12-11
 
 ### Added

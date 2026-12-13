@@ -1,50 +1,165 @@
-# Publish moju to PyPI when run manually or on release.
-# Add repository secret: PYPI_API_TOKEN (value = your PyPI API token from pypi.org).
-# Then run "Run workflow" in the Actions tab, or push a release tag.
+# Publish moju via PyPI Trusted Publishing (OIDC). No API tokens.
+# Maintainer: configure Trusted Publishers on PyPI/TestPyPI for this repo and
+# GitHub environments named `pypi` and `testpypi` (required reviewers recommended).
+# Delete the legacy repository secret PYPI_API_TOKEN after Trusted Publishing works.
 
 name: Publish to PyPI
 
 on:
-  workflow_dispatch:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Publish destination
+        required: true
+        default: testpypi
+        type: choice
+        options:
+          - testpypi
+          - pypi
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      already_on_pypi: ${{ steps.pypi_check.outputs.already_published }}
+      already_on_testpypi: ${{ steps.testpypi_check.outputs.already_published }}
     steps:
-      - uses: actions/checkout@v5
+      - name: Resolve checkout ref
+        id: ref
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            echo "ref=${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT"
+            echo "tag=${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=${{ github.ref }}" >> "$GITHUB_OUTPUT"
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out release tag
+        uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v5.6.0
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Install build and twine
         run: |
           python -m pip install --upgrade pip
           pip install build twine
 
+      - name: Read package version and match tag
+        id: meta
+        run: |
+          VERSION=$(python -c "import pathlib,re; t=pathlib.Path('pyproject.toml').read_text(); print(re.search(r'(?m)^version\s*=\s*\"([^\"]+)\"', t).group(1))")
+          TAG="${{ steps.ref.outputs.tag }}"
+          TAG_VERSION="${TAG#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Package version: $VERSION"
+          echo "Tag: $TAG (stripped: $TAG_VERSION)"
+          if [ "$VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::pyproject.toml version ($VERSION) does not match tag ($TAG)"
+            exit 1
+          fi
+
       - name: Build package
         run: python -m build
+
+      - name: Twine check
+        run: python -m twine check dist/*
 
       - name: Check if version already on PyPI
         id: pypi_check
         run: |
-          VERSION=$(python -c "import os; f=[x for x in os.listdir('dist') if x.endswith('.whl')][0]; print(f.split('-')[1])")
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          VERSION="${{ steps.meta.outputs.version }}"
           EXISTS=$(curl -sS https://pypi.org/pypi/moju/json | python -c "import sys,json; d=json.load(sys.stdin); v=sys.argv[1]; print('true' if v in d.get('releases',{}) else 'false')" "$VERSION")
-          echo "already_published=$EXISTS" >> $GITHUB_OUTPUT
+          echo "already_published=$EXISTS" >> "$GITHUB_OUTPUT"
+          echo "PyPI already has $VERSION: $EXISTS"
+
+      - name: Check if version already on TestPyPI
+        id: testpypi_check
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          EXISTS=$(curl -sS https://test.pypi.org/pypi/moju/json | python -c "import sys,json; d=json.load(sys.stdin); v=sys.argv[1]; print('true' if v in d.get('releases',{}) else 'false')" "$VERSION" 2>/dev/null || echo false)
+          # test.pypi may 404 for never-published projects
+          if [ -z "$EXISTS" ] || [ "$EXISTS" = "" ]; then EXISTS=false; fi
+          echo "already_published=$EXISTS" >> "$GITHUB_OUTPUT"
+          echo "TestPyPI already has $VERSION: $EXISTS"
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: python-package-distributions
+          path: dist/
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build
+    if: >-
+      needs.build.outputs.already_on_pypi != 'true' &&
+      (github.event_name == 'release' ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'pypi'))
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4.2.1
+        with:
+          name: python-package-distributions
+          path: dist/
 
       - name: Publish to PyPI
-        if: steps.pypi_check.outputs.already_published != 'true'
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-        run: twine upload dist/*
+        uses: pypa/gh-action-pypi-publish@release/v1
+        # attestations: true is the default on release/v1
 
-      - name: Skip upload (version already on PyPI)
-        if: steps.pypi_check.outputs.already_published == 'true'
-        run: echo "Version ${{ steps.pypi_check.outputs.version }} already on PyPI; skipping upload"
+  publish-testpypi:
+    name: Publish to TestPyPI
+    needs: build
+    if: >-
+      needs.build.outputs.already_on_testpypi != 'true' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.target == 'testpypi'
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4.2.1
+        with:
+          name: python-package-distributions
+          path: dist/
+
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  skip-pypi:
+    name: Skip PyPI (already published)
+    needs: build
+    if: >-
+      needs.build.outputs.already_on_pypi == 'true' &&
+      (github.event_name == 'release' ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'pypi'))
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Version ${{ needs.build.outputs.version }} already on PyPI; skipping upload"
+
+  skip-testpypi:
+    name: Skip TestPyPI (already published)
+    needs: build
+    if: >-
+      needs.build.outputs.already_on_testpypi == 'true' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.target == 'testpypi'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Version ${{ needs.build.outputs.version }} already on TestPyPI; skipping upload"

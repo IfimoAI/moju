@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "moju"
-version = "2.10.0"
+version = "2.10.1"
 description = "Physics admissibility auditing for ML surrogates and simulation data: scores how well predicted fields satisfy governing laws and constitutive relations, with implied-parameter checks and admissibility tiers, for JAX and PyTorch."
 readme = "README.md"
 authors = [{ name = "Ifimo Lab (Ifimo Global Solutions LLC)", email = "lab@ifimoanalytics.com" }]
@@ -31,6 +31,8 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Physics",
 ]
 dependencies = [
@@ -69,8 +71,8 @@ moju = "moju.cli:main"
 moju-mcp = "moju.mcp_server:main"
 
 [project.urls]
-Homepage = "https://ifimoai.github.io/moju/"
-Documentation = "https://ifimoai.github.io/moju/doc/overview.html"
+Homepage = "https://ifimolab.com/moju"
+Documentation = "https://ifimolab.com/moju"
 Source = "https://github.com/IfimoAI/moju"
 Paper = "https://zenodo.org/records/20519331"
 Changelog = "https://github.com/IfimoAI/moju/blob/main/CHANGELOG.md"
