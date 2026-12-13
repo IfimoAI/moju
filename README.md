@@ -180,13 +180,27 @@ The log and the audit report record `law_sources` as `builtin`, `registered`, `e
 
 ## Installation profiles
 
-| Install | Use when |
-|---------|----------|
-| `pip install moju` | Default: residuals, audit, Plotly `visualize()`, PDF export |
-| `pip install "moju[io]"` | Science file I/O for `state_ref` loaders (xarray, HDF5, VTK, NetCDF, …) |
-| `pip install "moju[studio]"` | Moju Studio Streamlit app (+ HDF5/NetCDF uploads) |
-| `pip install "moju[torch,io]"` | PyTorch training + file loaders |
-| `pip install "moju[dev]"` | Development (pytest, black, ruff) |
+| Extra | When to use | Docs |
+|-------|-------------|------|
+| *(none)* — `pip install moju` | Default: residuals, audit, Plotly `visualize()`, PDF export | this README |
+| `io` | Science file I/O for `state_ref` loaders (xarray, HDF5, VTK/meshio, NetCDF, SciPy) | [`apps/moju_studio/README.md`](https://github.com/IfimoAI/moju/blob/main/apps/moju_studio/README.md) (Data tab loaders) |
+| `studio` | Moju Studio Streamlit app (+ HDF5/NetCDF uploads) | [`apps/moju_studio/README.md`](https://github.com/IfimoAI/moju/blob/main/apps/moju_studio/README.md) |
+| `torch` | PyTorch-facing engine and interop (`moju.torch`, adapters) | [PyTorch Support](#pytorch-support); [`docs/tutorials/adapters-and-datasets.md`](https://github.com/IfimoAI/moju/blob/main/docs/tutorials/adapters-and-datasets.md) |
+| `neuraloperator` | neuraloperator model adapter | [`docs/tutorials/adapters-and-datasets.md`](https://github.com/IfimoAI/moju/blob/main/docs/tutorials/adapters-and-datasets.md) |
+| `physicsnemo` | PhysicsNeMo adapter only — **this extra installs no dependencies**; install NVIDIA PhysicsNeMo separately for your environment | [`docs/tutorials/adapters-and-datasets.md`](https://github.com/IfimoAI/moju/blob/main/docs/tutorials/adapters-and-datasets.md) |
+| `datasets` | PDEBench / The Well dataset helpers | [`docs/tutorials/adapters-and-datasets.md`](https://github.com/IfimoAI/moju/blob/main/docs/tutorials/adapters-and-datasets.md) |
+| `train` | Training-loop audit callback (TensorBoard optional) | [`docs/tutorials/moju-audit-callback.md`](https://github.com/IfimoAI/moju/blob/main/docs/tutorials/moju-audit-callback.md) |
+| `report` | HTML audit report / model-card helpers (matplotlib, jsonschema) | [`docs/tutorials/audit-html-report.md`](https://github.com/IfimoAI/moju/blob/main/docs/tutorials/audit-html-report.md) |
+| `mcp` | MCP server so AI agents can run audits (`moju-mcp`; pinned `mcp>=1.0.0,<2`) | [`docs/tutorials/agent-interface.md`](https://github.com/IfimoAI/moju/blob/main/docs/tutorials/agent-interface.md) |
+| `dev` | Development (pytest, black, ruff, report/test helpers) | [`CONTRIBUTING.md`](https://github.com/IfimoAI/moju/blob/main/CONTRIBUTING.md) |
+
+Examples:
+
+```bash
+pip install "moju[torch,io]"
+pip install "moju[mcp]"
+pip install "moju[dev]"
+```
 
 Training demos that use **optax** (e.g. [`examples/slab_cooling_demo.py`](https://github.com/IfimoAI/moju/blob/main/examples/slab_cooling_demo.py)) require `pip install optax` in addition to `moju`.
 
