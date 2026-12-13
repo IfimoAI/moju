@@ -1,0 +1,35 @@
+name: Audit question
+description: Ask how to set up or interpret a Moju audit
+title: "[audit] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For help configuring laws, scales, implied checks, or reading a report.
+        This is not a bug tracker — use a bug report if something is clearly wrong.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you auditing?
+      description: Surrogate type, governing laws, dimensionality, training vs eval.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Current setup
+      description: Engine kwargs, law specs, constants, or a short code snippet.
+      render: python
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What is unclear (scores, tiers, coverage, identifiability, …)?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Moju version
+      placeholder: e.g. 2.10.0

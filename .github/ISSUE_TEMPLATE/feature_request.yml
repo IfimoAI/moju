@@ -1,0 +1,25 @@
+name: Feature request
+description: Propose a new capability or API change
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the use case before the API. Prefer one focused request per issue.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do that Moju does not support today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed direction
+      description: Sketch of API, docs, or workflow (optional but helpful).
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
