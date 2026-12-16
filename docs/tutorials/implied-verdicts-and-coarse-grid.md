@@ -1,5 +1,7 @@
 # Implied verdicts and the coarse-grid warning
 
+Implied parameters here are **governing parameters** (such as viscosity) **inferred pointwise from the field and compared with their declared values** — coefficients of the governing equations, not turbulence or eddy viscosity (`implied_*` APIs unchanged). The Cole–Hopf Burgers example below is **laminar**.
+
 Requires `implied_error_estimates=True` (PR C). Defaults unchanged when estimates are off.
 
 ## Verdicts

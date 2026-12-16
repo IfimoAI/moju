@@ -2,6 +2,8 @@
 
 *2D flow past a circular cylinder at Re = 100, simulated in Nektar++. Audited with Moju.*
 
+**Terminology.** “Implied viscosity” here means the governing viscosity of the laminar Navier–Stokes equations, inferred pointwise from the field and compared with its declared value. It is a coefficient of the governing equations, not a turbulence or eddy viscosity.
+
 ![Vortex shedding (vorticity) over the actual Nektar++ mesh](img/wake-over-mesh.jpg)
 
 ## TL;DR

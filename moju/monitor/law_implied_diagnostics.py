@@ -1,6 +1,11 @@
 """
 Law-linked implied constitutive audits.
 
+Implied parameters here are **governing parameters** (such as viscosity or Reynolds
+number) **inferred pointwise from the field and compared with their declared values**.
+They are coefficients of the governing equations, not a turbulence or eddy viscosity.
+Public API names (``implied_*``, :class:`ImpliedPropertyResult`, …) are unchanged.
+
 For selected :class:`Laws.*` entries, Moju can auto-append ``constitutive_audit`` rows whose
 ``implied_fn`` recovers a constitutive quantity from the governing-law fields.  The residual
 fed to ``R_eff`` is the model-normalised fractional form
@@ -96,6 +101,10 @@ _NOT_IDENTIFIABLE_REASON_MIN_TERM = (
 class ImpliedPropertyResult:
     """
     Optional return type from ``implied_fn`` carrying a value plus conditioning metadata.
+
+    The ``value`` is typically a governing parameter inferred pointwise from the field
+    (e.g. viscosity) for comparison with the declared catalog value — not a turbulence
+    or eddy viscosity.
 
     :func:`moju.monitor.closure_registry.compute_implied_delta_with_debug` unwraps this into
     the residual array and merges ``meta`` into ``closure_debug``.

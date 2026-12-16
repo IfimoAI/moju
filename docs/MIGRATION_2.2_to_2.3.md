@@ -5,7 +5,9 @@ to 2.2.0. Published paper goldens and global scores are unchanged.
 
 ## Region-aware implied-law fitting and scoring
 
-Optional named regions select which points enter **per-region** implied-parameter
+Implied parameters are **governing parameters** inferred pointwise from the field
+and compared with their declared values (coefficients of the governing equations,
+not turbulence or eddy viscosity). Optional named regions select which points enter **per-region** implied-parameter
 fits and per-law scores. Derivatives always use the full field. The **global**
 audit result is computed exactly as in 2.2 and is unaffected by regions.
 

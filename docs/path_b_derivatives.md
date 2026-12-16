@@ -14,7 +14,7 @@ Path B passes a ready `state_pred` into `ResidualEngine`. When law inputs such a
 | Non-periodic / wall BCs / irregular structured grids | **Path B FD** (default) |
 | Neural-operator audit and you can differentiate in the FNO basis | Prefer **precomputing spectral ∂ outside Moju** and putting them in `state_pred` (best for implied ν-δ); use Moju spectral only when you have fields + coords but no model handle |
 
-Implied constitutive audits (especially Burgers **ν-δ**) are **Laplacian-sensitive**. Prefer accurate spatial derivatives (spectral or model-native) over coarse FD when those audits lead the analysis.
+Implied constitutive audits recover **governing parameters** inferred pointwise from the field and compared with their declared values (coefficients of the governing equations, not turbulence or eddy viscosity). Especially Burgers **ν-δ**, they are **Laplacian-sensitive**. Prefer accurate spatial derivatives (spectral or model-native) over coarse FD when those audits lead the analysis.
 
 ## API surface
 

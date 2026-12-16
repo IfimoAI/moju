@@ -1,7 +1,11 @@
 # Per-point implied-parameter error estimates (`Y`)
 
+Moju’s implied parameters are **governing parameters** (such as viscosity or Reynolds number) **inferred pointwise from the field and compared with their declared values** — coefficients of the governing equations, not a turbulence or eddy viscosity. API names (`implied_*`, `ImpliedPropertyResult`, …) are unchanged.
+
 Moju 2.6.0 ships opt-in half-widths `Y` for registry implied makers (PR A).
 **Default audits leave estimates off** so published 2.5.0 scores reproduce.
+
+The Burgers examples on this page use the **laminar** viscous Burgers equation.
 
 ## Enable
 

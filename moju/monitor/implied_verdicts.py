@@ -1,6 +1,10 @@
 """
 Implied-parameter verdicts and coarse-grid warning (Moju 2.6.0 §3).
 
+Implied parameters are governing parameters (such as viscosity) inferred pointwise
+from the field and compared with their declared values — coefficients of the
+governing equations, not a turbulence or eddy viscosity. API names unchanged.
+
 Opt-in companion to ``implied_error_estimates``: additive meta / report fields only.
 Defaults leave legacy paths unchanged when estimates are off.
 """

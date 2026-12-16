@@ -1,6 +1,6 @@
 # moju
 
-Moju audits predicted fields against governing-law residuals, constitutive and implied-parameter checks, and optional per-region diagnostics. It reports admissibility scores, qualitative tiers, and scoring provenance so you can see how well a state satisfies the physics you stated. It is for people validating ML surrogates or simulation fields. Secondary capabilities include composing laws, models, and dimensionless groups, and using governing-law residuals as a training-time loss.
+Moju audits predicted fields against governing-law residuals, constitutive checks, and **governing parameters** (such as viscosity or Reynolds number) **inferred pointwise from the field and compared with their declared values**, plus optional per-region diagnostics. Those implied parameters (API names such as `implied_*` / `ImpliedPropertyResult`) are coefficients of the governing equations, not a turbulence or eddy viscosity. Moju reports admissibility scores, qualitative tiers, and scoring provenance so you can see how well a state satisfies the physics you stated. It is for people validating ML surrogates or simulation fields. Secondary capabilities include composing laws, models, and dimensionless groups, and using governing-law residuals as a training-time loss.
 
 ```bash
 pip install moju
@@ -220,7 +220,7 @@ Training demos that use **optax** (e.g. [`examples/slab_cooling_demo.py`](https:
 
 - **Case study:** converged forces, unconverged near-wall physics (2D cylinder, Re = 100, Nektar++): [`docs/case-studies/cylinder-re100-converged-forces.md`](https://github.com/IfimoAI/moju/blob/main/docs/case-studies/cylinder-re100-converged-forces.md)
 - Full 1D slab cooling demo: [`examples/slab_cooling_demo.py`](https://github.com/IfimoAI/moju/blob/main/examples/slab_cooling_demo.py)
-- Burgers end-to-end (law + implied **ν**): [`examples/monitor_burgers_end_to_end.py`](https://github.com/IfimoAI/moju/blob/main/examples/monitor_burgers_end_to_end.py)
+- Burgers end-to-end (laminar law + implied governing **ν**): [`examples/monitor_burgers_end_to_end.py`](https://github.com/IfimoAI/moju/blob/main/examples/monitor_burgers_end_to_end.py)
 - CFD snapshot audit: [`examples/cfd_snapshot_cookbook_heat_1d.py`](https://github.com/IfimoAI/moju/blob/main/examples/cfd_snapshot_cookbook_heat_1d.py)
 - Path B finite-difference law fill: [`examples/cookbook_path_b_fd_law_laplace.py`](https://github.com/IfimoAI/moju/blob/main/examples/cookbook_path_b_fd_law_laplace.py)
 - Path B spectral (periodic) Burgers fill: [`examples/cookbook_path_b_spectral_burgers.py`](https://github.com/IfimoAI/moju/blob/main/examples/cookbook_path_b_spectral_burgers.py)

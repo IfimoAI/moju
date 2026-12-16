@@ -1,5 +1,10 @@
 # Moju tutorials
 
+Tutorials that mention **implied** parameters mean **governing parameters**
+(such as viscosity or Reynolds number) **inferred pointwise from the field and
+compared with their declared values** — coefficients of the governing equations,
+not a turbulence or eddy viscosity. API names (`implied_*`, …) are unchanged.
+
 ## 2.10.0
 - [Schema 2.2 results report card](results-report-card.md)
 - [Interface energy balance](interface-energy.md)

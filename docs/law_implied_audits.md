@@ -2,6 +2,8 @@
 
 When you select a governing law in `ResidualEngine` or `MonitorConfig`, Moju can **automatically** add matching **constitutive** audit rows for supported laws. Each row uses the standard **`implied_delta`** closure.
 
+These rows recover **governing parameters** (such as viscosity or Reynolds number) **inferred pointwise from the field and compared with their declared values**. That quantity is a coefficient of the governing equations, not a turbulence or eddy viscosity. API names (`implied_*`, `ImpliedPropertyResult`, and so on) are unchanged.
+
 ## Residual fed to `R_eff` (model-normalised fractional residual)
 
 Let \(F\) be the catalog model output (`Models.*` from state) and \(\tilde F\) an alternate value from **`implied_value_key`** or **`implied_fn`**. The per-point fractional residual fed into logging and audit is
@@ -125,7 +127,7 @@ Do **not** pass the velocity field as the Reynolds velocity argument.
 
 ### Conditioning gate (viscosity rows)
 
-Implied viscosity is scored only where the viscous contribution is identifiable.
+Governing viscosity inferred pointwise (implied ν / μ) is scored only where the viscous contribution is identifiable.
 Both checks are required (defaults **0.1**):
 
 1. **Term fraction** — \(|\beta\nabla^2\mathbf u| / \max_i |\mathrm{term}_i| \ge\) `implied_term_fraction`, where \(\mathrm{term}_i\) runs over \(u_t\), advection, \(\nabla p\), optional body force, and the viscous term itself.
@@ -139,9 +141,9 @@ Configure via constants: `implied_term_fraction`, `implied_fit_quality_fraction`
 
 ### Region-aware fitting and scoring (Moju 2.3)
 
-Optional named **regions** let you fit implied parameters (e.g. ν̃) and score every
-audited law **inside** user-defined subsets of the domain. With ``regions=None``,
-behaviour is bit-identical to 2.2.0.
+Optional named **regions** let you fit governing parameters inferred pointwise
+(e.g. ν̃) and score every audited law **inside** user-defined subsets of the
+domain. With ``regions=None``, behaviour is bit-identical to 2.2.0.
 
 **What per-region fitting tells you.** A global LSQ ν̃ is a single blend across the
 whole field. Per-region fits recover local material values when the physics is

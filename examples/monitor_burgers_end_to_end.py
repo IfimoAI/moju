@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """
-End-to-end monitor example: 1D viscous Burgers equation with NN u(t,x).
+End-to-end monitor example: 1D laminar viscous Burgers equation with NN u(t,x).
 
 Shows:
   - NN u(params,t,x)
   - Operators: u_t, u_x, u_xx
   - Laws.burgers_equation residual
-  - Law-linked implied kinematic viscosity: catalog Models.kinematic_viscosity_from_re
-    vs ν̃ from projecting (u_t + u·∇u) onto ∇²u (needs U, L, re in state / law map)
+  - Law-linked implied kinematic viscosity: a governing parameter inferred
+    pointwise from the field and compared with the declared catalog value
+    (Models.kinematic_viscosity_from_re vs ν̃ from projecting (u_t + u·∇u)
+    onto ∇²u; needs U, L, re in state / law map). Not a turbulence or eddy
+    viscosity; implied_* API names unchanged.
   - Required keys introspection
   - audit() PDF export (included in core moju)
 """

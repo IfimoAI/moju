@@ -1,5 +1,7 @@
 # Moju vs formal certification on a Burgers neural operator
 
+**Terminology.** “Implied viscosity” here means the governing viscosity of the laminar 1D Burgers equations, inferred pointwise from the field and compared with its declared value. It is a coefficient of the governing equations, not a turbulence or eddy viscosity.
+
 Neural operators are fast, but are their outputs physically right? Hsiang, George and Anandkumar ([*Function-Space Certification for Neural Operators*, 2026](https://arxiv.org/abs/2611.09038)) answer this with rigorous interval bounds. Moju takes a lighter route: it reads a trained model's output and asks what physics the model actually behaves like. Here, that is the viscosity implied by the Burgers equation at each point.
 
 We compared the two on the authors' published 1D Burgers Fourier neural operator.
