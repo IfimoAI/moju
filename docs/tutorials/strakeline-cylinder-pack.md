@@ -1,14 +1,15 @@
 # Strakeline cylinder pack (2.9.0)
 
-End-to-end walkthrough on **synthetic** regular-grid **laminar** cylinder fields (public
+End-to-end walkthrough on **synthetic** regular-grid cylinder fields (public
 in-repo generators; no unpublished datasets). Specs are **opt-in**; with none
 enabled, overall admissibility matches the prior default product.
 
-Where this pack recovers **implied** coefficients (force–field / oscillator
-**C_m**, **C_v**, or constitutive implied rows), those are **governing parameters**
-inferred pointwise from the field and compared with their declared values —
-coefficients of the governing equations, not a turbulence or eddy viscosity
-(`implied_*` APIs unchanged).
+Constitutive **implied** rows in this pack recover **governing parameters**
+(such as viscosity) inferred pointwise from the field and compared with their
+declared values — coefficients of the governing equations, not a turbulence or
+eddy viscosity (`implied_*` APIs unchanged). Oscillator **C_m** / **C_v** are
+different: they are **hydrodynamic force coefficients identified from the force
+record**, not governing parameters.
 
 Shipped pieces used here: masked **BC/IC** no-slip (faces gated in 2.8.0), wake
 **conservation** (v3), **frame-acceleration** (S1), implied **C_m / C_v** (S3;

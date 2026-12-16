@@ -29,11 +29,11 @@ Worktree: `moju-fsc-v2` on branch `case-study/function-space-certification-v2` f
 
 ---
 
-## Headline: Burgers governing viscosity (implied ν)
+## Headline: Burgers implied viscosity
 
 ### Why Burgers
 
-Moju 2.5.0’s built-in law-linked implied registry supports `burgers_equation` (kinematic viscosity ν as a **governing parameter** inferred pointwise from the field and compared with its declared value — a laminar Burgers coefficient, not turbulence or eddy viscosity; `implied_*` APIs unchanged). It does **not** support implied coefficients for `poisson_equation` or `helmholtz_equation` (both are listed as unsupported in the shipped registry). The study therefore tests Moju as shipped: no custom implied-parameter code outside Moju.
+Moju 2.5.0’s built-in law-linked implied registry supports `burgers_equation` (implied kinematic viscosity ν). It does **not** support implied coefficients for `poisson_equation` or `helmholtz_equation` (both are listed as unsupported in the shipped registry). The study therefore tests Moju as shipped: no custom implied-parameter code outside Moju.
 
 Registry entry (from `moju.monitor.law_implied_diagnostics._LAW_IMPLIED_ROWS`):
 

@@ -49,11 +49,7 @@ def main(out: Path):
     ax.set_title(f"10% drift threshold, Cohen's κ = {s['kappa']:.3f}", fontsize=11)
     fig.canvas.draw()
     box = ax.get_position()
-    fig.suptitle(
-        "Moju vs certified governing viscosity ν (inferred pointwise), laminar Burgers",
-        fontsize=12.5,
-        x=(box.x0 + box.x1) / 2,
-    )
+    fig.suptitle("Moju vs certified implied viscosity", fontsize=12.5, x=(box.x0 + box.x1) / 2)
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     stem = out.with_suffix("")

@@ -267,7 +267,7 @@ def fig_oscillator_s3():
     axes[1].errorbar(x + 0.15, est, yerr=hw, fmt="none", ecolor="#922b21", capsize=4)
     axes[1].set_xticks(x)
     axes[1].set_xticklabels(labels)
-    axes[1].set_title(r"Governing $C_m$, $C_v$ (inferred) with intervals")
+    axes[1].set_title("Implied $C_m$, $C_v$ with intervals")
     axes[1].legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(FIG / "strakeline_oscillator_cm_cv.png", bbox_inches="tight")

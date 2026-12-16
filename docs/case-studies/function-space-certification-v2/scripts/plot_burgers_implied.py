@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Publication figures for the Burgers governing-viscosity cross-check (real results only).
+"""Publication figures for the Burgers implied-viscosity cross-check (real results only).
 
 Reads results/burgers_implied.json (recorded by run_burgers_implied.py) and draws:
   burgers_implied_nu                 Fig. 1: maps of relative deviation from the declared nu
-  burgers_implied_nu_accuracy        Fig. 2: Moju vs certified governing viscosity ν
+  burgers_implied_nu_accuracy        Fig. 2: Moju vs certified implied nu, and agreement per grid
   burgers_implied_nu_identifiability Fig. 3: certified interval width at identifiable vs over-cautious points
 Fields for the two finest grids are stored subsampled (at most 128 x 128 per axis); the
 figures use the stored points only and say so in their captions. Nothing here changes a
 recorded result, rule or allowance.
-
-Figure wording: governing viscosity ν (inferred pointwise); Burgers cases marked laminar.
 """
 
 from __future__ import annotations
@@ -89,11 +87,8 @@ def fig_maps(d):
                        "0.01", "0.1", "1", "10", "100"])
     axes[0].legend(handles=[Patch(facecolor=GREY, edgecolor="0.6", label="Moju: not identifiable")],
                    loc="upper left", fontsize=8, frameon=True, framealpha=0.9)
-    fig.suptitle(
-        "Moju vs certified governing viscosity ν (inferred pointwise), laminar 1D Burgers FNO",
-        fontsize=11.5,
-        fontweight="bold",
-    )
+    fig.suptitle("Moju vs certified implied viscosity, 1D Burgers FNO",
+                 fontsize=11.5, fontweight="bold")
     return fig
 
 
@@ -115,11 +110,7 @@ def fig_accuracy(d):
     ax.set_ylim(-lim, lim)
     ax.set_xlabel(r"certified: $(\nu - \nu_{\mathrm{declared}})/\nu_{\mathrm{declared}}$")
     ax.set_ylabel(r"Moju: $(\tilde\nu - \nu_{\mathrm{declared}})/\nu_{\mathrm{declared}}$")
-    ax.set_title(
-        "(a) Moju vs certified governing viscosity ν (inferred pointwise)",
-        fontsize=11,
-        loc="left",
-    )
+    ax.set_title("(a) Moju vs certified implied ν, identifiable points", fontsize=11, loc="left")
     leg = ax.legend(loc="upper left", fontsize=8, markerscale=3, frameon=True, framealpha=0.9)
     for h in leg.legend_handles:
         if hasattr(h, "set_alpha"):
