@@ -1,9 +1,11 @@
 # Moju tutorials
 
-Tutorials that mention **implied** parameters mean **governing parameters**
-(such as viscosity or Reynolds number) **inferred pointwise from the field and
-compared with their declared values** — coefficients of the governing equations,
-not a turbulence or eddy viscosity. API names (`implied_*`, …) are unchanged.
+Tutorials that mention **implied** / constitutive audits mean the pointwise
+inference of a **governing parameter** (scalar) or **closure term** (vector /
+tensor) versus the declared value or model. For laminar laws that quantity is
+the governing coefficient, not an eddy viscosity; for turbulence-closure rows
+the audit compares the closure’s viscous term with what the field implies.
+API names (`implied_*`, …) are unchanged.
 
 ## 2.10.0
 - [Schema 2.2 results report card](results-report-card.md)

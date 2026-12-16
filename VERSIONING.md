@@ -15,10 +15,11 @@ moju follows [Semantic Versioning](https://semver.org/) (semver) with one clarif
 - **0.x:** The library is still evolving. We keep patch releases (0.1.x) backward compatible. Minor releases (0.2, 0.3) may introduce breaking changes after deprecation where feasible.
 - **1.0 and later:** Breaking changes are a major bump. 1.x minor and patch releases stay backward compatible.
 - **2.0:** Scoring defaults change (Path B `fd_order=4`, weighted norms with a percentile safeguard). Tier *cutoffs* are unchanged. Reproduce 1.x with `fd_order="legacy"` / `weighted_norms=False`, or `moju<2`. See [`docs/MIGRATION_1x_to_2.0.md`](docs/MIGRATION_1x_to_2.0.md).
-- **2.1:** Law-linked implied viscosity (governing ν/μ inferred pointwise vs declared; not turbulence/eddy viscosity) uses momentum LSQ and declared reference ``U`` (not local ``|u|``). See [`docs/MIGRATION_2.0_to_2.1.md`](docs/MIGRATION_2.0_to_2.1.md).
+- **2.1:** Law-linked implied viscosity (laminar NS/Stokes/Burgers governing ν/μ inferred pointwise vs declared) uses momentum LSQ and declared reference ``U`` (not local ``|u|``). See [`docs/MIGRATION_2.0_to_2.1.md`](docs/MIGRATION_2.0_to_2.1.md).
 - **2.2:** Opt-in robust scoring for implied constitutive rows (percentile / noise normalization). Defaults unchanged from 2.1. See [`docs/MIGRATION_2.1_to_2.2.md`](docs/MIGRATION_2.1_to_2.2.md).
-- **2.3:** Optional named regions for per-region governing-parameter (implied) fits and per-law scores. Global audit with ``regions=None`` is bit-identical to 2.2. See [`docs/MIGRATION_2.2_to_2.3.md`](docs/MIGRATION_2.2_to_2.3.md).
-- **2.10.2:** Docs-only clarification of that terminology; no API or behaviour change.
+- **2.3:** Optional named regions for per-region constitutive (implied) fits and per-law scores. Global audit with ``regions=None`` is bit-identical to 2.2. See [`docs/MIGRATION_2.2_to_2.3.md`](docs/MIGRATION_2.2_to_2.3.md).
+- **2.10.2:** Docs-only clarification of implied / governing-parameter terminology; no API or behaviour change.
+- **2.10.3:** Docs-only: constitutive audits as pointwise inference; laminar vs turbulence-closure wording scoped.
 - **2.5:** Opt-in ``boundary_closure="order_elevated"`` for coarse/moderate grids. Default ``"matching"`` unchanged. Dense-grid float64 FD pointwise misses are roundoff-limited (issue #46).
 
 ## Releases

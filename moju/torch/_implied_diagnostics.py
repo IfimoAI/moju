@@ -1,9 +1,9 @@
 """
 Torch-native implied-subtract functions for law-linked constitutive audits.
 
-Implied parameters are governing parameters (such as viscosity) inferred
-pointwise from the field and compared with their declared values —
-coefficients of the governing equations, not a turbulence or eddy viscosity.
+Constitutive audits infer a governing parameter or closure term pointwise and
+compare it with the declared value or model. Laminar laws: governing coefficient,
+not eddy viscosity. Turbulence-closure rows: closure viscous term vs field-implied.
 API names parallel the JAX path and are unchanged.
 
 Parallel to ``moju.monitor.law_implied_diagnostics``.  Each factory

@@ -4,12 +4,12 @@ End-to-end walkthrough on **synthetic** regular-grid cylinder fields (public
 in-repo generators; no unpublished datasets). Specs are **opt-in**; with none
 enabled, overall admissibility matches the prior default product.
 
-Constitutive **implied** rows in this pack recover **governing parameters**
-(such as viscosity) inferred pointwise from the field and compared with their
-declared values — coefficients of the governing equations, not a turbulence or
-eddy viscosity (`implied_*` APIs unchanged). Oscillator **C_m** / **C_v** are
-different: they are **hydrodynamic force coefficients identified from the force
-record**, not governing parameters.
+Constitutive **implied** rows in this pack recover a governing parameter or
+closure term pointwise versus the declared value or model (`implied_*` APIs
+unchanged). These synthetic cylinder fields are laminar, so inferred viscosity
+is the governing coefficient, not an eddy viscosity. Oscillator **C_m** / **C_v**
+are different: they are **hydrodynamic force coefficients identified from the
+force record**, not governing parameters.
 
 Shipped pieces used here: masked **BC/IC** no-slip (faces gated in 2.8.0), wake
 **conservation** (v3), **frame-acceleration** (S1), implied **C_m / C_v** (S3;
@@ -132,8 +132,8 @@ cd = check_reference("cylinder_cd_re_v1", {"Re": 100.0, "Cd": 1.20})
 
 **Experimental** as of the 2.9.0 every-cell re-score. Defaults remain legacy:
 
-For constitutive patches on governing parameters inferred pointwise from field
-data (not turbulence viscosity), enable the opt-in calibrated path:
+For constitutive patches on field data (laminar governing coefficient or
+closure term, as applicable), enable the opt-in calibrated path:
 
 ```python
 engine = ResidualEngine(

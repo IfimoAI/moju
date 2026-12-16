@@ -1,9 +1,8 @@
 # Weakly-viscous implied-identifiability guard
 
-This guard applies when recovering **governing parameters** (such as viscosity)
-**inferred pointwise from the field and compared with their declared values** —
-coefficients of the governing equations, not turbulence or eddy viscosity
-(`implied_*` APIs unchanged).
+This guard applies to constitutive audits that recover a pointwise governing
+coefficient (typically laminar viscosity rows) versus the declared value
+(`implied_*` APIs unchanged). It is not about eddy-viscosity closures.
 
 Opt-in constant `implied_min_term_ratio` (recommended \(r_{\min}=0.05\)) rejects
 points where the constitutive basis is too weak relative to the dominant

@@ -1,9 +1,10 @@
 """
 Per-point implied-parameter error half-widths (Moju 2.6.0, opt-in).
 
-Implied parameters are governing parameters (such as viscosity or Reynolds number)
-inferred pointwise from the field and compared with their declared values —
-coefficients of the governing equations, not a turbulence or eddy viscosity.
+Applies to constitutive audits: pointwise inference of a governing parameter or
+closure term versus the declared value or model. For laminar laws the inferred
+quantity is the governing coefficient, not an eddy viscosity; for turbulence-closure
+rows the audit compares the closure's viscous term with what the field implies.
 API names (``ImpliedErrorEstimate``, ``estimate_implied_error``, …) are unchanged.
 
 Truncation probe: Richardson at FD order ``p`` with spacings ``h``, ``2h``, ``4h``
@@ -30,7 +31,7 @@ TRUNCATION_PROBE_NONE = "none"
 
 @dataclass
 class ImpliedErrorEstimate:
-    """Governing parameter inferred pointwise, with half-width ``Y`` and reliability mask."""
+    """Constitutive inferred value (governing parameter or closure term) with half-width ``Y``."""
 
     value: Any
     error_half_width: Any
@@ -589,7 +590,7 @@ def estimate_implied_error(
     periodic: bool = False,
 ) -> Optional[ImpliedErrorEstimate]:
     """
-    Opt-in free function: governing parameter inferred pointwise ± ``Y`` for a registry law name.
+    Opt-in free function: constitutive inferred value ± ``Y`` for a registry law name.
 
     Uses Richardson ``h/2h/4h`` probes on primitive fields when coordinates are
     present; otherwise Path-A float-noise propagation with
