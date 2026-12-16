@@ -4,6 +4,19 @@ All notable changes to moju are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2.10.3] - 2026-12-16
+
+### Changed
+
+- Documentation: clarified that constitutive audits are the pointwise inference
+  of governing parameters or closure terms; scoped the laminar vs
+  turbulence-closure distinction.
+
+### Notes
+
+- Docs and public docstrings only. No API, behaviour, figure, or case-study
+  result changes.
+
 ## [2.10.2] - 2026-12-16
 
 ### Changed

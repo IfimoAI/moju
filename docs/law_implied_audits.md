@@ -2,7 +2,10 @@
 
 When you select a governing law in `ResidualEngine` or `MonitorConfig`, Moju can **automatically** add matching **constitutive** audit rows for supported laws. Each row uses the standard **`implied_delta`** closure.
 
-These rows recover **governing parameters** (such as viscosity or Reynolds number) **inferred pointwise from the field and compared with their declared values**. That quantity is a coefficient of the governing equations, not a turbulence or eddy viscosity. API names (`implied_*`, `ImpliedPropertyResult`, and so on) are unchanged.
+**Constitutive audits** are the pointwise inference of a **governing parameter** (scalar cases, such as viscosity, Reynolds number, or thermal diffusivity) or a **closure term** (vector / tensor cases), compared with the value or model you declared. API names (`implied_*`, `ImpliedPropertyResult`, and so on) are unchanged.
+
+- For **laminar** laws (Navier–Stokes, Stokes, Burgers, and other non-turbulent laws), the inferred quantity is the governing coefficient (e.g. molecular viscosity), not an eddy viscosity.
+- For **turbulence-closure** rows (k–ω, k–ε, Smagorinsky, compressible and incompressible), the constitutive audit compares the closure’s viscous term with what the field implies.
 
 ## Residual fed to `R_eff` (model-normalised fractional residual)
 
@@ -141,7 +144,7 @@ Configure via constants: `implied_term_fraction`, `implied_fit_quality_fraction`
 
 ### Region-aware fitting and scoring (Moju 2.3)
 
-Optional named **regions** let you fit governing parameters inferred pointwise
+Optional named **regions** let you fit constitutive implied values pointwise
 (e.g. ν̃) and score every audited law **inside** user-defined subsets of the
 domain. With ``regions=None``, behaviour is bit-identical to 2.2.0.
 

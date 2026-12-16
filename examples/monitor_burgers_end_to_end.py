@@ -6,10 +6,9 @@ Shows:
   - NN u(params,t,x)
   - Operators: u_t, u_x, u_xx
   - Laws.burgers_equation residual
-  - Law-linked implied kinematic viscosity: a governing parameter inferred
-    pointwise from the field and compared with the declared catalog value
-    (Models.kinematic_viscosity_from_re vs ν̃ from projecting (u_t + u·∇u)
-    onto ∇²u; needs U, L, re in state / law map). Not a turbulence or eddy
+  - Law-linked implied kinematic viscosity (laminar Burgers): governing ν
+    inferred pointwise vs declared catalog Models.kinematic_viscosity_from_re
+    (ν̃ from projecting (u_t + u·∇u) onto ∇²u; needs U, L, re). Not an eddy
     viscosity; implied_* API names unchanged.
   - Required keys introspection
   - audit() PDF export (included in core moju)

@@ -1,10 +1,13 @@
 """
 Law-linked implied constitutive audits.
 
-Implied parameters here are **governing parameters** (such as viscosity or Reynolds
-number) **inferred pointwise from the field and compared with their declared values**.
-They are coefficients of the governing equations, not a turbulence or eddy viscosity.
-Public API names (``implied_*``, :class:`ImpliedPropertyResult`, …) are unchanged.
+Constitutive audits are the pointwise inference of a **governing parameter** (scalar
+cases) or a **closure term** (vector / tensor cases), compared with the declared value
+or model. For laminar laws (Navier–Stokes, Stokes, Burgers, and other non-turbulent
+laws), the inferred quantity is the governing coefficient, not an eddy viscosity. For
+turbulence-closure rows (k–ω, k–ε, Smagorinsky, compressible and incompressible), the
+audit compares the closure's viscous term with what the field implies. Public API names
+(``implied_*``, :class:`ImpliedPropertyResult`, …) are unchanged.
 
 For selected :class:`Laws.*` entries, Moju can auto-append ``constitutive_audit`` rows whose
 ``implied_fn`` recovers a constitutive quantity from the governing-law fields.  The residual
@@ -102,9 +105,9 @@ class ImpliedPropertyResult:
     """
     Optional return type from ``implied_fn`` carrying a value plus conditioning metadata.
 
-    The ``value`` is typically a governing parameter inferred pointwise from the field
-    (e.g. viscosity) for comparison with the declared catalog value — not a turbulence
-    or eddy viscosity.
+    The ``value`` is typically a governing parameter or closure term inferred pointwise
+    from the field for comparison with the declared catalog value or model (laminar:
+    governing coefficient; turbulence-closure rows: closure viscous term).
 
     :func:`moju.monitor.closure_registry.compute_implied_delta_with_debug` unwraps this into
     the residual array and merges ``meta`` into ``closure_debug``.

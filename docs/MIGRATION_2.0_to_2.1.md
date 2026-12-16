@@ -1,6 +1,6 @@
 # Migration: Moju 2.0 → 2.1
 
-2.1 is a **minor** release. Tier cutoffs and Path B / weighted-norm **defaults** from 2.0 are unchanged. The change is limited to **law-linked implied viscosity** — a **governing parameter** inferred pointwise from the field and compared with its declared value (a coefficient of the governing equations, not turbulence or eddy viscosity; `implied_*` APIs unchanged) — and the catalog model those rows call.
+2.1 is a **minor** release. Tier cutoffs and Path B / weighted-norm **defaults** from 2.0 are unchanged. The change is limited to **law-linked implied viscosity** for the laminar NS / Stokes / Burgers constitutive audits — a governing coefficient inferred pointwise versus declared (`implied_*` APIs unchanged; not an eddy-viscosity closure) — and the catalog model those rows call.
 
 ## What changed
 

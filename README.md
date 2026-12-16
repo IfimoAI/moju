@@ -1,6 +1,6 @@
 # moju
 
-Moju audits predicted fields against governing-law residuals, constitutive checks, and **governing parameters** (such as viscosity or Reynolds number) **inferred pointwise from the field and compared with their declared values**, plus optional per-region diagnostics. Those implied parameters (API names such as `implied_*` / `ImpliedPropertyResult`) are coefficients of the governing equations, not a turbulence or eddy viscosity. Moju reports admissibility scores, qualitative tiers, and scoring provenance so you can see how well a state satisfies the physics you stated. It is for people validating ML surrogates or simulation fields. Secondary capabilities include composing laws, models, and dimensionless groups, and using governing-law residuals as a training-time loss.
+Moju audits predicted or simulated fields in two ways. Governing-law residuals check whether a field satisfies the equations you declare. Constitutive audits invert those equations to infer, pointwise from the field, the property or closure term it actually obeys, such as viscosity (or Reynolds number), thermal diffusivity or a turbulence-closure viscous term, and compare it with the value or model you declared. For laminar laws, the inferred viscosity is the governing (molecular) viscosity, not a turbulence or eddy viscosity. Moju reports admissibility scores, qualitative tiers and scoring provenance, so you can see how well a state satisfies the physics you stated. It is for people validating ML surrogates or simulation fields. Secondary capabilities include composing laws, models, and dimensionless groups, and using governing-law residuals as a training-time loss.
 
 ```bash
 pip install moju
@@ -25,7 +25,7 @@ Moju helps you turn predicted state fields into governing-law residuals, physics
 
 ## What Moju Is
 
-Moju is an open-source physics admissibility auditing library for scientific ML surrogates. It separates governing-law residuals from constitutive consistency and reports one of four admissibility tiers: **High**, **Moderate**, **Low**, or **Non-Admissible**. It ships 22 governing laws, 11 of which carry law-linked constitutive audits.
+Moju is an open-source physics admissibility auditing library for scientific ML surrogates. It separates governing-law residuals from constitutive audits (pointwise inference of a governing parameter or closure term versus the declared value or model) and reports one of four admissibility tiers: **High**, **Moderate**, **Low**, or **Non-Admissible**. It ships 22 governing laws, 11 of which carry law-linked constitutive audits.
 
 ### What a tier means
 

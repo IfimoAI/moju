@@ -16,13 +16,12 @@ models that advance a state in time under stated PDE structure.
 Moju is an **admissibility audit** of predicted (or simulated) fields against
 user-stated governing laws and constitutive relations. In particular it:
 
-- Infers **governing parameters** (such as viscosity or Reynolds number)
-  **pointwise from the field and compares them with their declared values**,
-  together with constitutive closures, from the same fields used in the
-  residual. These implied parameters (unchanged `implied_*` APIs) are
-  coefficients of the governing equations, not a turbulence or eddy viscosity.
-  **Identifiability** gating keeps weak or non-informative regions from being
-  scored as passes.
+- Runs **constitutive audits**: pointwise inference of a governing parameter or
+  closure term versus the declared value or model (unchanged `implied_*` APIs),
+  with **identifiability** gating so weak or non-informative regions are not
+  scored as passes. Laminar laws yield governing coefficients (not eddy
+  viscosity); turbulence-closure rows compare the closure’s viscous term with
+  what the field implies.
 - Audits **solver output** as well as surrogates: boundary and initial
   conditions, integral conservation budgets, and (when configured) fluid–structure
   **interface energy** balance, among other opt-in side specs.

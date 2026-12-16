@@ -1,8 +1,9 @@
 # Calibrated patch implied-parameter verdicts
 
-Implied parameters are **governing parameters** (such as viscosity or Reynolds number)
-**inferred pointwise from the field and compared with their declared values**. They are
-coefficients of the governing equations, not a turbulence or eddy viscosity. API names
+Constitutive audits infer a governing parameter or closure term pointwise versus
+the declared value or model. For laminar laws the inferred quantity is the
+governing coefficient, not an eddy viscosity; for turbulence-closure rows the
+audit compares the closure’s viscous term with what the field implies. API names
 (`implied_identifiability`, `ImpliedPropertyResult`, …) are unchanged.
 
 Moju 2.7.0 can replace the legacy term-fraction identifiability gate with an
