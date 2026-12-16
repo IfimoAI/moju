@@ -4,7 +4,7 @@ Full technical record for the case study in REPORT.md.
 
 Cross-check of open-source Moju (`moju==2.5.0` from PyPI) against the open-source certifier of Hsiang, George, Anandkumar, *Function-Space Certification for Neural Operators*, arXiv:2611.09038 (2026); code https://github.com/neuraloperator/function-space-certification-no. Moju is a sampled admissibility audit of outputs a surrogate produces; the paper gives formal worst-case bounds. Moju is a practical complement, never “certification.” Rules were frozen in `PLAN.md` before comparison runs.
 
-**Summary.** Moju’s implied ν agrees with the certified values (median relative difference about `5×10⁻⁵` on `1024×256`, 99.9% of stored identifiable points within 10%); no false-identifiable points, although this test was not exercised: the certificate was bounded at every point on every grid, so there was no point where Moju could have been falsely confident. Under the pre-registered rule (iii) (certified interval intersects `[0, 0.02]`, `δ = 0.01`), the certificate confirms **real departures** from the declared viscosity — including negative implied viscosity — so Moju’s overall **Non-Admissible** tier is consistent with the certificate, not an artifact of Moju alone. Coarse grids are inaccurate; Moju is over-cautious at about half the points. Limits: one 1D Burgers model; interval arithmetic is conservative (enclosures combined without correlation); finite-difference second derivatives become float64 roundoff-limited above about `N = 1 024` (Moju issue #46). Burgers paper residual at `(16384, 4096)` not completed within the four-hour CPU budget; implied-ν enclosures use a `DerivativeField` at `(64, 32)`.
+**Summary.** Moju recovers a **governing parameter** (viscosity) **inferred pointwise from the field and compared with its declared value** for this **laminar** 1D Burgers case; that implied ν is a coefficient of the Burgers equation, not a turbulence or eddy viscosity (`implied_*` APIs unchanged). Moju’s implied ν agrees with the certified values (median relative difference about `5×10⁻⁵` on `1024×256`, 99.9% of stored identifiable points within 10%); no false-identifiable points, although this test was not exercised: the certificate was bounded at every point on every grid, so there was no point where Moju could have been falsely confident. Under the pre-registered rule (iii) (certified interval intersects `[0, 0.02]`, `δ = 0.01`), the certificate confirms **real departures** from the declared viscosity — including negative implied viscosity — so Moju’s overall **Non-Admissible** tier is consistent with the certificate, not an artifact of Moju alone. Coarse grids are inaccurate; Moju is over-cautious at about half the points. Limits: one 1D Burgers model; interval arithmetic is conservative (enclosures combined without correlation); finite-difference second derivatives become float64 roundoff-limited above about `N = 1 024` (Moju issue #46). Burgers paper residual at `(16384, 4096)` not completed within the four-hour CPU budget; implied-ν enclosures use a `DerivativeField` at `(64, 32)`.
 
 **Lessons.** Allowances should have been stated relative to `ν` and per point, not as a single absolute bound.
 
@@ -20,11 +20,11 @@ See `environment.md` and `pip-freeze.txt`. Moju 2.5.0 from PyPI. Certifier commi
 
 ---
 
-## Headline: Burgers implied viscosity
+## Headline: Burgers governing viscosity (implied ν)
 
 ### Moju as shipped
 
-Registry entry `burgers_equation` → `kinematic_viscosity_from_re` with `implied_nu_burgers_equation`. For 1D fields the last-axis LSQ is the pointwise quotient `ν̃ = (u_t + u u_x) / u_xx`. Identifiability defaults: term fraction and fit quality `0.1`; row floor fraction `0.05` and count `8`. Path B: order-4 FD in space and time, `boundary_closure="matching"`, spatial `periodic=True`, leading time axis, `weighted_norms=False` (recorded). Declared catalog viscosity `U L / Re = 0.01`.
+Registry entry `burgers_equation` → `kinematic_viscosity_from_re` with `implied_nu_burgers_equation`. For 1D fields the last-axis LSQ is the pointwise quotient `ν̃ = (u_t + u u_x) / u_xx` (laminar Burgers viscosity as a governing coefficient). Identifiability defaults: term fraction and fit quality `0.1`; row floor fraction `0.05` and count `8`. Path B: order-4 FD in space and time, `boundary_closure="matching"`, spatial `periodic=True`, leading time axis, `weighted_norms=False` (recorded). Declared catalog viscosity `U L / Re = 0.01`.
 
 ### Certified interval
 
@@ -120,7 +120,7 @@ Relative distance of the certified interval from `0.01` (0 if `0.01` lies in the
 
 ### Figures
 
-**Figure 1.** Relative deviation from declared `ν = 0.01` at the `1024×256` **stored subsample** (every 8th `x`-node, every 2nd `t`-node). Grey = Moju not identifiable; colour = relative deviation on a symmetric-log scale. Panel (a) Moju estimate; panel (b) midpoint of the certified range for the implied viscosity.
+**Figure 1.** Relative deviation from declared `ν = 0.01` at the `1024×256` **stored subsample** (every 8th `x`-node, every 2nd `t`-node). Grey = Moju not identifiable; colour = relative deviation on a symmetric-log scale. Panel (a) Moju estimate of the governing viscosity (implied ν); panel (b) midpoint of the certified range for that same quantity.
 
 ![Burgers implied ν](figures/burgers_implied_nu.png)
 

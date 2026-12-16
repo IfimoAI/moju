@@ -4,6 +4,20 @@ All notable changes to moju are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [2.10.2] - 2026-12-16
+
+### Changed
+
+- Documentation: clarified that implied parameters are governing parameters
+  inferred pointwise from the field and compared with their declared values,
+  not a turbulence or eddy viscosity.
+
+### Notes
+
+- Docs and public docstrings only. No API or audit behaviour changes.
+- Release checks:
+  [`docs/design/2.10.2-release-checks.md`](docs/design/2.10.2-release-checks.md).
+
 ## [2.10.1] - 2026-12-13
 
 ### Added

@@ -1,6 +1,10 @@
 """
 Opt-in robust scoring for law-linked ``implied_delta`` rows (Moju 2.2).
 
+Those rows score governing parameters inferred pointwise from the field against
+declared values (coefficients of the governing equations, not turbulence or eddy
+viscosity). API names (``implied_metric``, …) are unchanged.
+
 Defaults match Moju 2.1: ``implied_metric="worst_point"`` and
 ``implied_noise_normalization=False``. Governing-law scoring is unaffected.
 

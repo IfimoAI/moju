@@ -1,6 +1,11 @@
 """
 Torch-native implied-subtract functions for law-linked constitutive audits.
 
+Implied parameters are governing parameters (such as viscosity) inferred
+pointwise from the field and compared with their declared values —
+coefficients of the governing equations, not a turbulence or eddy viscosity.
+API names parallel the JAX path and are unchanged.
+
 Parallel to ``moju.monitor.law_implied_diagnostics``.  Each factory
 function returns a callable with the same signature as the JAX version but
 using ``torch`` ops so that constitutive-audit residuals remain on the

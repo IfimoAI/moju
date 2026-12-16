@@ -1,6 +1,10 @@
 """
 Calibrated patch implied-identifiability (Moju 2.8.0 #74).
 
+Applies to governing parameters inferred pointwise from the field and compared
+with their declared values (coefficients of the governing equations, not a
+turbulence or eddy viscosity). API names unchanged.
+
 **Experimental (2.9.0 record correction).** A every-cell re-score of saved
 ``_item1_28_cells.json`` under amendment E fails criterion 1D (abstained cells
 scored as zero calibrated retention). The API is retained; default remains

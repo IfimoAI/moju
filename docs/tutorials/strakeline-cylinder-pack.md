@@ -1,8 +1,14 @@
 # Strakeline cylinder pack (2.9.0)
 
-End-to-end walkthrough on **synthetic** regular-grid cylinder fields (public
+End-to-end walkthrough on **synthetic** regular-grid **laminar** cylinder fields (public
 in-repo generators; no unpublished datasets). Specs are **opt-in**; with none
 enabled, overall admissibility matches the prior default product.
+
+Where this pack recovers **implied** coefficients (force–field / oscillator
+**C_m**, **C_v**, or constitutive implied rows), those are **governing parameters**
+inferred pointwise from the field and compared with their declared values —
+coefficients of the governing equations, not a turbulence or eddy viscosity
+(`implied_*` APIs unchanged).
 
 Shipped pieces used here: masked **BC/IC** no-slip (faces gated in 2.8.0), wake
 **conservation** (v3), **frame-acceleration** (S1), implied **C_m / C_v** (S3;
@@ -125,8 +131,8 @@ cd = check_reference("cylinder_cd_re_v1", {"Re": 100.0, "Cd": 1.20})
 
 **Experimental** as of the 2.9.0 every-cell re-score. Defaults remain legacy:
 
-For constitutive implied-parameter patches on field data, enable the opt-in
-calibrated path:
+For constitutive patches on governing parameters inferred pointwise from field
+data (not turbulence viscosity), enable the opt-in calibrated path:
 
 ```python
 engine = ResidualEngine(

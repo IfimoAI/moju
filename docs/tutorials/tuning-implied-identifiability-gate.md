@@ -1,5 +1,10 @@
 # Tuning the implied-parameter identifiability gate
 
+Implied parameters are **governing parameters** (such as viscosity or Reynolds number)
+**inferred pointwise from the field and compared with their declared values** —
+coefficients of the governing equations, not a turbulence or eddy viscosity
+(`implied_*` APIs unchanged). Burgers examples on this page are **laminar**.
+
 This page documents the **legacy** (default) identifiability controls in Moju 2.6.0.
 The error-based gate proposed for 2.6.0 was **not shipped** (DROP_PR_B); see
 `docs/design/2.6.0-pr-a2-results.md` and issue #59 for the 2.7.0 redesign.

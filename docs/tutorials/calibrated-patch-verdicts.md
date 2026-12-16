@@ -1,5 +1,10 @@
 # Calibrated patch implied-parameter verdicts
 
+Implied parameters are **governing parameters** (such as viscosity or Reynolds number)
+**inferred pointwise from the field and compared with their declared values**. They are
+coefficients of the governing equations, not a turbulence or eddy viscosity. API names
+(`implied_identifiability`, `ImpliedPropertyResult`, …) are unchanged.
+
 Moju 2.7.0 can replace the legacy term-fraction identifiability gate with an
 **opt-in** calibrated patch pipeline: patches → noise-aware half-width `Y` →
 conformal scale `s` → patch verdicts. Defaults stay on `"legacy"` (2.6.0).

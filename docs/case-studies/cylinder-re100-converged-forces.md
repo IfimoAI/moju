@@ -1,13 +1,13 @@
 # Case study: converged forces, unconverged near-wall physics
 
-*2D flow past a circular cylinder at Re = 100, simulated in Nektar++. Audited with Moju.*
+*2D **laminar** flow past a circular cylinder at Re = 100, simulated in Nektar++. Audited with Moju.*
 
 ![Vortex shedding (vorticity) over the actual Nektar++ mesh](img/wake-over-mesh.jpg)
 
 ## TL;DR
 
 - We ran the same mesh at polynomial order 4 and 6. Lift, drag and shedding frequency agree within 0.01%. By the usual convergence check, the two runs are the same.
-- Moju's implied-viscosity check says otherwise. Near the wall, the order-4 field behaves as if the fluid's viscosity were wrong: 2.8% off at the 95th percentile and 7.5% at the worst point, against 0.08% and 0.27% at order 6.
+- Moju's check of **governing parameters** (here viscosity) **inferred pointwise from the field and compared with their declared values** says otherwise. That implied viscosity (API: law-linked `implied_*` rows) is a coefficient of the laminar Navier–Stokes equations, not a turbulence or eddy viscosity. Near the wall, the order-4 field behaves as if the fluid's viscosity were wrong: 2.8% off at the 95th percentile and 7.5% at the worst point, against 0.08% and 0.27% at order 6.
 - Moju scores the order-4 field 26.9% (Non-Admissible) and the order-6 field 92.6% (High Admissibility).
 - A convergence study only tells you whether two runs agree with each other. A physics audit tells you whether each one satisfies the physics. That matters when simulation fields become training data for neural surrogates: a model trained on near-wall errors learns them too, right where the wall shear and pressure that make the forces come from.
 
@@ -37,7 +37,7 @@ Statistics over the settled window:
 
 ## What the audit checks
 
-Moju turns each predicted state into residuals of the governing laws you declare and into **law-linked constitutive checks** ([docs](../law_implied_audits.md)). For incompressible Navier–Stokes, the constitutive check asks: *what viscosity does the local momentum balance imply at this point, and does it match the viscosity you declared?*
+Moju turns each predicted state into residuals of the governing laws you declare and into **law-linked constitutive checks** ([docs](../law_implied_audits.md)). For incompressible Navier–Stokes, that check recovers a **governing parameter**—viscosity—**inferred pointwise from the field and compared with the declared value**. It is a coefficient of the governing equations for this **laminar** Re = 100 flow, not a turbulence or eddy viscosity.
 
 - At each sample point, Moju solves the momentum balance for a local viscosity ν̃ (a least-squares projection onto ∇²u) and computes the fractional mismatch δ = (ν − ν̃)/ν.
 - It only uses points where the viscous term is large enough for ν to be identifiable. Elsewhere, inertia or pressure dominate and the implied value is ill-conditioned, so those points are reported as not identifiable, not scored. In this case all 380 near-wall samples are identifiable at both orders.
@@ -49,9 +49,9 @@ The fields passed to Moju are the solver's own output: velocity and pressure at 
 
 | | Order 4 | Order 6 |
 |---|---:|---:|
-| Implied-viscosity mismatch, 95th percentile | 2.8% | 0.08% |
-| Implied-viscosity mismatch, worst point | 7.5% | 0.27% |
-| Moju admissibility (implied viscosity) | **26.9%, Non-Admissible** | **92.6%, High** |
+| Governing-parameter (implied ν) mismatch, 95th percentile | 2.8% | 0.08% |
+| Governing-parameter (implied ν) mismatch, worst point | 7.5% | 0.27% |
+| Moju admissibility (implied ν vs declared) | **26.9%, Non-Admissible** | **92.6%, High** |
 
 ![Near-wall implied-viscosity mismatch at order 4 and 6, shared log scale](img/near-wall-implied-viscosity.jpg)
 
@@ -60,7 +60,7 @@ The fields passed to Moju are the solver's own output: velocity and pressure at 
 Two things are worth noting:
 
 - **The governing laws look fine at both orders.** Near-wall continuity and momentum residuals score High (about 0.95 to 1.00). The problem only shows up when you ask whether the field's viscous balance matches the stated fluid.
-- **A global summary hides it.** The median implied viscosity over the identifiable near-wall points is 0.010000 at both orders, essentially the declared 0.01. The error is local, and a central summary washes it out.
+- **A global summary hides it.** The median implied ν (governing viscosity inferred pointwise) over the identifiable near-wall points is 0.010000 at both orders, essentially the declared 0.01. The error is local, and a central summary washes it out.
 
 ## Why we care
 

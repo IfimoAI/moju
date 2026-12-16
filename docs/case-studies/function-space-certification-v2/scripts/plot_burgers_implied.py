@@ -87,7 +87,7 @@ def fig_maps(d):
                        "0.01", "0.1", "1", "10", "100"])
     axes[0].legend(handles=[Patch(facecolor=GREY, edgecolor="0.6", label="Moju: not identifiable")],
                    loc="upper left", fontsize=8, frameon=True, framealpha=0.9)
-    fig.suptitle("Moju vs certified implied viscosity, 1D Burgers FNO",
+    fig.suptitle("Moju vs certified governing viscosity (implied ν), laminar 1D Burgers FNO",
                  fontsize=11.5, fontweight="bold")
     return fig
 
