@@ -53,7 +53,7 @@ The fields passed to Moju are the solver's own output: velocity and pressure at 
 | Governing-parameter (implied ν) mismatch, worst point | 7.5% | 0.27% |
 | Moju admissibility (implied ν vs declared) | **26.9%, Non-Admissible** | **92.6%, High** |
 
-![Near-wall implied-viscosity mismatch at order 4 and 6, shared log scale](img/near-wall-implied-viscosity.jpg)
+![Near-wall governing viscosity ν (inferred pointwise) mismatch at order 4 and 6, shared log scale](img/near-wall-implied-viscosity.jpg)
 
 ![Moju admissibility scores and tiers](img/moju-admissibility.jpg)
 
